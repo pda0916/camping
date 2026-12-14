@@ -13,7 +13,7 @@ body,header{color:#513927;background-color:#fff5de;background-image:radial-gradi
 #stage{display:grid;place-items:center;width:100vw;height:100dvh}
 #stage>*{max-width:100vw;max-height:calc(100dvh - 136px);object-fit:contain}
 #stage video{width:min(100vw,1250px);height:calc(100dvh - 136px)}
-#close,#full,aside{z-index:4}
+#close,aside{z-index:4}
 .tile:hover{opacity:1}
 
 /* 首頁的兩張相紙和膠帶分開入場。 */
@@ -59,12 +59,12 @@ body,header{color:#513927;background-color:#fff5de;background-image:radial-gradi
   to{opacity:0;transform:perspective(1100px) translate3d(calc(var(--side)*-65%),16%,90px) rotateY(calc(var(--side)*65deg)) rotateZ(calc(var(--side)*-24deg))}
  }
 }
-footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px}footer #cloud{margin-bottom:0!important}#home{background:#513927;color:#fff5de}</style><meta name="robots" content="noindex">
+footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px}#home{background:#513927;color:#fff5de}</style><meta name="robots" content="noindex">
 <header><div id="deck"><img id="bg" class="print" fetchpriority="high" alt=""><img id="snap" class="print snap" alt=""><i class="tape"></i></div><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
 <div class="caption"><small>WEEKEND MEMORIES</small><h1>我們的露營日</h1><a class="cta" href="#trips">探索旅程　↓</a></div>
 <div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button id="auto" aria-label="暫停輪播封面"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" pathLength="100"/></svg><span></span></button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
-<main><a href="styles.html" style="display:inline-block;margin-bottom:22px">← 四款樣式比較</a><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="cloud" class="cta" style="display:none;margin-bottom:22px" target="_blank" rel="noopener noreferrer">到 pCloud 看完整版 ↗</a><a id="home" class="cta" href="#">↑　回首頁</a></footer></main>
-<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><a id="full" target="_blank" rel="noopener noreferrer" style="position:absolute;top:22px;left:5%;font-size:14px">pCloud 原始檔 ↗</a><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
+<main><a href="styles.html" style="display:inline-block;margin-bottom:22px">← 四款樣式比較</a><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a></footer></main>
+<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let slide=0,list=[],idx=0,year=''
@@ -167,7 +167,7 @@ $('grid').innerHTML=html
 $('sub').textContent=trip?'第 '+pad(trip.num)+' 露　·　'+trip.date:video?'CAMP FILMS  /  '+list.length:'TRIP ARCHIVE  /  '+pad(trips.filter(t=>t.date.startsWith(year)).length)
 $('title').textContent=trip?trip.name:video?'影片精華':'露營相簿'
 $('filters').innerHTML=trip?'<a id="back" href="#trips">← 回到相簿</a>':['',...new Set(trips.map(t=>t.date.slice(0,4)).filter(Boolean).sort().reverse())].map(y=>'<button class="'+(y===year?'on':'')+'" data-year="'+y+'">'+(y||'全部')+'</button>').join('')
-$('cloud').textContent=trip?'到 pCloud 找「第'+trip.num+'露」原始檔 ↗':'到 pCloud 看完整版 ↗';if(hash)document.querySelector('main').scrollIntoView()
+if(hash)document.querySelector('main').scrollIntoView()
 else scrollTo(0,0)
 }
 $('filters').onclick=e=>{if(e.target.dataset.year!==undefined){year=e.target.dataset.year;render()}}
@@ -180,7 +180,7 @@ function openItem(i){
 function show(d){
  idx=(idx+d+list.length)%list.length
  const f=list[idx],video=typeof f==='string',stage=$('stage')
- $('full').textContent=video?'到 pCloud 找完整影片 ↗':'到 pCloud 找原圖 ↗'
+ 
  stage.querySelector('video')?.pause()
  stage.innerHTML=video?'<video controls playsinline autoplay poster="'+f+'.jpg" src="'+f+'.mp4"></video>':'<img alt="露營照片" src="'+f+'.webp">'
  $('count').textContent=(idx+1)+' / '+list.length
@@ -202,7 +202,7 @@ function swipe(node,go){
 }
 swipe(box,show);swipe($('bg'),hero)
 onhashchange=()=>{box.close();render();sync()}
-if(cloud){$('full').href=cloud;$('cloud').href=cloud;$('cloud').style.display='inline-block'}
+
 document.querySelectorAll('nav a,.cta[href="#trips"]').forEach(a=>a.onclick=()=>{year='';if(location.hash===a.hash)render()})
 document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&a.hash&&a.hash===location.hash)document.querySelector('main').scrollIntoView()})
 $('home').onclick=e=>{

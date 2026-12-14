@@ -93,7 +93,7 @@ def sync(root):
     if not all(Path(f).is_file() for f in used):raise RuntimeError('Missing media')
     for f in Path('.').iterdir():
         if re.fullmatch(r'(?:(?:poster)?\d+\.webp|v\d+\.(?:jpg|mp4))',f.name) and f.name not in used:f.unlink()
-    data=dict(trips=trips,covers=covers,slides=slides,snapshots=snapshots,cloud=state['url'])
+    data=dict(trips=trips,covers=covers,slides=slides,snapshots=snapshots)
     Path('data.js').write_text('const '+','.join(k+'='+json.dumps(v) for k,v in data.items())+';\n',encoding='utf8')
     manifest.write_text(json.dumps(dict(url=state['url'],items=items,next=counts),indent=1,sort_keys=True)+'\n')
     print(len(trips),'trips',sum(len(t['p']) for t in trips),'photos',sum(len(t['v']) for t in trips),'clips')

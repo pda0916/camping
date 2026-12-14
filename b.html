@@ -10,8 +10,8 @@ body{background:#0f1319;color:#eee9dc}header{height:92svh;min-height:560px;backg
 <header><img id="bg" alt=""><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
 <div class="caption"><small>CAMP CINEMA    /    AFTER DARK</small><h1>入夜，營燈亮了</h1><a class="cta" href="#videos">▶　播放精華</a></div>
 <div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
-<main><a href="styles.html" style="display:inline-block;margin-bottom:22px">← 四款樣式比較</a><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><a id="cloud" class="cta" style="display:none;margin-bottom:22px" target="_blank" rel="noopener noreferrer">到 pCloud 看完整版 ↗</a><div id="grid"></div></main>
-<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><a id="full" target="_blank" rel="noopener noreferrer" style="position:absolute;top:22px;left:5%;font-size:14px">pCloud 原始檔 ↗</a><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
+<main><a href="styles.html" style="display:inline-block;margin-bottom:22px">← 四款樣式比較</a><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div></main>
+<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let slide=0,list=[],idx=0,year=''
@@ -43,19 +43,19 @@ $('grid').innerHTML=html
 $('sub').textContent=trip?'第 '+pad(trip.num)+' 露　·　'+trip.date:video?'CAMP FILMS  /  '+list.length:'TRIP ARCHIVE  /  '+pad(trips.filter(t=>t.date.startsWith(year)).length)
 $('title').textContent=trip?trip.name:video?'影片精華':'露營相簿'
 $('filters').innerHTML=trip?'<a id="back" href="#trips">← 回到相簿</a>':['',...new Set(trips.map(t=>t.date.slice(0,4)).filter(Boolean).sort().reverse())].map(y=>'<button class="'+(y===year?'on':'')+'" data-year="'+y+'">'+(y||'全部')+'</button>').join('')
-$('cloud').textContent=trip?'到 pCloud 找「第'+trip.num+'露」原始檔 ↗':'到 pCloud 看完整版 ↗';if(hash)document.querySelector('main').scrollIntoView()
+if(hash)document.querySelector('main').scrollIntoView()
 else scrollTo(0,0)
 }
 $('filters').onclick=e=>{if(e.target.dataset.year!==undefined){year=e.target.dataset.year;render()}}
 function openItem(i){idx=i;box.showModal();show(0)}
-function show(d){idx=(idx+d+list.length)%list.length;let f=list[idx];$('full').textContent=typeof f=='string'?'到 pCloud 找完整影片 ↗':'到 pCloud 找原圖 ↗';$('stage').innerHTML=typeof f=='string'?'<video controls playsinline autoplay src="'+f+'.mp4"></video>':'<img alt="露營照片" src="'+f+'.webp">';$('count').textContent=(idx+1)+' / '+list.length}
+function show(d){idx=(idx+d+list.length)%list.length;let f=list[idx];$('stage').innerHTML=typeof f=='string'?'<video controls playsinline autoplay src="'+f+'.mp4"></video>':'<img alt="露營照片" src="'+f+'.webp">';$('count').textContent=(idx+1)+' / '+list.length}
 box.onclose=()=>$('stage').replaceChildren()
 box.onkeydown=e=>{if(e.target.tagName!='VIDEO'&&['ArrowLeft','ArrowRight'].includes(e.key))show(e.key=='ArrowLeft'?-1:1)}
 let start
 box.ontouchstart=e=>start=e.touches[0].clientX
 box.ontouchend=e=>{let dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>65&&e.target.tagName!='VIDEO')show(dx<0?1:-1)}
 onhashchange=()=>{box.close();render()}
-if(cloud){$('full').href=cloud;$('cloud').href=cloud;$('cloud').style.display='inline-block'}
+
 document.querySelectorAll('nav a,.cta[href="#trips"]').forEach(a=>a.onclick=()=>{year='';if(location.hash===a.hash)render()})
 document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&a.hash&&a.hash===location.hash)document.querySelector('main').scrollIntoView()})
 hero(0);render()
