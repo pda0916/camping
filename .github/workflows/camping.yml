@@ -17,8 +17,10 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    outputs:
+      publish: ${{ steps.commit.outputs.changed || steps.site.outputs.stale || github.event_name != 'schedule' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: python -m pip install Pillow imageio-ffmpeg
       - id: update
         run: python .github/sync.py
@@ -42,7 +44,12 @@ jobs:
         if: steps.commit.outputs.changed || steps.site.outputs.stale || github.event_name != 'schedule'
         with:
           path: .
-      - uses: actions/deploy-pages@v4
-        if: steps.commit.outputs.changed || steps.site.outputs.stale || github.event_name != 'schedule'
       - if: steps.update.outputs.retry
         run: exit 1
+  deploy:
+    needs: sync
+    if: always() && needs.sync.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
