@@ -1,0 +1,59 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>山野日記｜山野紀行</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f1;color:#233f33;font-family:Arial,"Microsoft JhengHei",sans-serif}button,a{cursor:pointer;font:inherit;color:inherit;text-decoration:none;background:none;border:0;padding:0}button:hover,a:hover{opacity:.8}header{height:68vh;min-height:490px;max-height:800px;position:relative;color:white;background:#203c33;overflow:hidden}#bg,header:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}header:after{content:"";background:linear-gradient(90deg,#091f1d99,transparent 85%),linear-gradient(#071d2359,transparent 35%,#081b1e77)}nav,.caption,.ctrl{position:absolute;z-index:1;left:7%;right:7%;display:flex;align-items:center;gap:30px}nav{top:28px;font-weight:bold}nav a:first-child{margin-right:auto;display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:3px}.caption{top:48%;transform:translateY(-50%);display:block}small{font:bold 12px Arial;letter-spacing:3px}h1,h2,h3{font-family:Georgia,"Noto Serif TC","PMingLiU",serif;margin:0;letter-spacing:.07em}h1{font-size:clamp(42px,6vw,94px);margin:16px 0 30px}.cta{background:#f1ad62;color:#192f26;display:inline-block;padding:14px 24px;border-radius:32px;font-weight:bold}.ctrl{bottom:30px;gap:12px}.ctrl button,dialog button{border:1px solid #fff9;border-radius:50%;width:44px;height:44px;font-size:22px}#pin{margin-right:auto;letter-spacing:2px;font-size:15px}#counter{font:14px Georgia;letter-spacing:3px;margin-right:10px}main{width:86%;margin:54px auto 100px}.head{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:28px}h2{font-size:34px;margin-top:6px}main small{color:#a65b2a}.filters button,#back{padding:9px 18px;border-radius:27px}.on,#back{background:#264c3c;color:white}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 22px}.tile{text-align:left;position:relative}.tile img{display:block;width:100%;aspect-ratio:1.48;object-fit:cover;border-radius:13px}.badge{position:absolute;top:14px;left:14px;background:#faf8f1;color:#254332;padding:6px 12px;border-radius:22px;font-weight:bold;font-size:13px}h3{font-size:24px;margin:10px 0}.meta{display:block;color:#57685d;font-size:14px;margin-top:16px}.play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#142c26bb;color:white;padding:15px 18px;border-radius:50%}dialog{border:none;background:#0b1512;color:white;width:100%;height:100%;max-width:none;max-height:none;padding:0}dialog[open]{display:grid;place-items:center}body:has(dialog[open]){overflow:hidden}#stage>*{display:block;max-width:96vw;max-height:78dvh}#close{position:absolute;right:18px;top:14px}aside{position:absolute;bottom:2%;display:flex;align-items:center;gap:20px}
+@media(max-width:760px){#grid{grid-template-columns:repeat(2,1fr);gap:20px 10px}nav{gap:15px;font-size:14px}nav a:first-child{font-size:16px;gap:6px}main{width:91%;margin-top:32px}.ctrl{gap:6px}#counter{display:none}.meta{font-size:12px;line-height:1.8}h3{font-size:19px}.tile img{aspect-ratio:1}.badge{top:8px;left:8px}.filters button{padding:8px 14px}#pin{font-size:13px;letter-spacing:0}h2{font-size:28px}}
+
+body,header{background:#f0f0eb;color:#151b17}header{height:82vh;min-height:620px}header:after{display:none}nav svg path{stroke:#161f18}nav{top:20px;border-bottom:2px solid;padding-bottom:15px}.caption{top:13%;transform:none;display:flex;align-items:center;justify-content:space-between;height:22%}h1{order:-1;font:bold 8vw/1 "Microsoft JhengHei",sans-serif;margin:0;letter-spacing:-.03em}.caption small{color:#a72e12}.cta,.on,#back,.badge{background:#d93d16;color:white;border-radius:0}#bg{top:36%;height:64%;object-position:50% 48%}.ctrl{background:#f0f0eb;bottom:0;left:0;right:auto;padding:10px 24px 10px 7%;gap:18px}.ctrl button{border-color:#151b17;border-radius:0}.tile img{border-radius:0}.tile{border-top:2px solid;padding-top:10px}.badge{top:22px}.filters button{border-radius:0}
+@media(max-width:760px){.caption{top:16%;height:17%}.caption small{display:none}h1{font-size:11vw}.caption .cta{padding:11px;font-size:13px}.ctrl{padding:8px;gap:10px}#bg{top:34%;height:66%}}
+
+</style><meta name="robots" content="noindex">
+<header><img id="bg" alt=""><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
+<div class="caption"><small>FIELD NOTES     /     2025 – 2026</small><h1>山野紀行</h1><a class="cta" href="#trips">探索旅程　↓</a></div>
+<div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
+<main><a href="styles.html" style="display:inline-block;margin-bottom:22px">← 四款樣式比較</a><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><a id="cloud" class="cta" style="display:none;margin-bottom:22px" target="_blank" rel="noopener noreferrer">到 pCloud 看完整版 ↗</a><div id="grid"></div></main>
+<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><a id="full" target="_blank" rel="noopener noreferrer" style="position:absolute;top:22px;left:5%;font-size:14px">pCloud 原始檔 ↗</a><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
+<script src="data.js"></script><script>
+const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
+let slide=1,list=[],idx=0,year=''
+function hero(d){
+slide=(slide+d+slides.length)%slides.length
+let [i,img]=slides[slide],t=trips[i]
+$('bg').src=img+'.webp'
+$('pin').href='#camp'+i
+$('pin').textContent='第 '+pad(i+1)+' 露　／　'+t.name+'　↗'
+$('counter').textContent=pad(slide+1)+'  ───  '+pad(slides.length)
+}
+function render(){
+let hash=location.hash,video=hash=='#videos',trip=trips[hash.match(/^#camp(\d+)$/)?.[1]],all=!trip&&!video
+list=[]
+let html=''
+trips.forEach((t,i)=>t.i=i)
+for(let t of [...trips].reverse()){
+if(trip&&trip!==t||!trip&&!t.date.startsWith(year))continue
+if(all)html+='<a class="tile" href="#camp'+t.i+'"><img loading="lazy" src="'+covers[t.i]+'.webp" alt="'+t.name+'"><span class="badge">第 '+pad(t.i+1)+' 露</span><span class="meta">'+t.date+'　·　'+t.p.length+' 張照片'+(t.v.length?'　'+t.v.length+' 支影片':'')+'</span><h3>'+t.name+' ↗</h3></a>'
+else for(let file of [...t.v.map(v=>'v'+v),...(video?[]:t.p)]){
+let v=typeof file=='string'
+html+='<button class="tile" onclick="openItem('+list.length+')" aria-label="'+t.name+(v?'影片':'照片')+'"><img loading="lazy" src="'+file+(v?'.jpg':'.webp')+'" alt="'+t.name+'">'+(v?'<span class="play">▶</span>':'')+(video?'<span class="meta">'+t.name+'　'+t.date+'</span>':'')+'</button>'
+list.push(file)
+}}
+$('grid').innerHTML=html
+$('sub').textContent=trip?'第 '+pad(trip.i+1)+' 露　·　'+trip.date:video?'CAMP FILMS  /  '+list.length:'TRIP ARCHIVE  /  '+pad(trips.filter(t=>t.date.startsWith(year)).length)
+$('title').textContent=trip?trip.name:video?'影片精華':'露營相簿'
+$('filters').innerHTML=trip?'<a id="back" href="#trips">← 回到相簿</a>':['','2026','2025'].map(y=>'<button class="'+(y===year?'on':'')+'" data-year="'+y+'">'+(y||'全部')+'</button>').join('')
+$('cloud').textContent=trip?'到 pCloud 找「第'+(trip.i+1)+'露」原始檔 ↗':'到 pCloud 看完整版 ↗';if(hash)document.querySelector('main').scrollIntoView()
+else scrollTo(0,0)
+}
+$('filters').onclick=e=>{if(e.target.dataset.year!==undefined){year=e.target.dataset.year;render()}}
+function openItem(i){idx=i;box.showModal();show(0)}
+function show(d){idx=(idx+d+list.length)%list.length;let f=list[idx];$('full').textContent=typeof f=='string'?'到 pCloud 找完整影片 ↗':'到 pCloud 找原圖 ↗';$('stage').innerHTML=typeof f=='string'?'<video controls playsinline autoplay src="'+f+'.mp4"></video>':'<img alt="露營照片" src="'+f+'.webp">';$('count').textContent=(idx+1)+' / '+list.length}
+box.onclose=()=>$('stage').replaceChildren()
+box.onkeydown=e=>{if(e.target.tagName!='VIDEO'&&['ArrowLeft','ArrowRight'].includes(e.key))show(e.key=='ArrowLeft'?-1:1)}
+let start
+box.ontouchstart=e=>start=e.touches[0].clientX
+box.ontouchend=e=>{let dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>65&&e.target.tagName!='VIDEO')show(dx<0?1:-1)}
+onhashchange=()=>{box.close();render()}
+if(cloud){$('full').href=cloud;$('cloud').href=cloud;$('cloud').style.display='inline-block'}
+document.querySelectorAll('nav a,.cta[href="#trips"]').forEach(a=>a.onclick=()=>{year='';if(location.hash===a.hash)render()})
+document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&a.hash&&a.hash===location.hash)document.querySelector('main').scrollIntoView()})
+slides[1]=[9,250];hero(0);render()
+</script></html>
