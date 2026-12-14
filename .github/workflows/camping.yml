@@ -1,0 +1,48 @@
+name: Camping sync
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [gh-pages]
+    paths: ['.github/workflows/camping.yml', '.github/sync.py']
+concurrency:
+  group: camping-sync
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install Pillow imageio-ffmpeg
+      - id: update
+        run: python .github/sync.py
+      - id: commit
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Sync camping albums from pCloud'
+            git push origin HEAD:gh-pages
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check published data
+        id: site
+        run: |
+          if ! curl -fsSL "https://pda0916.github.io/camping/data.js?check=$GITHUB_RUN_ID" | cmp -s - data.js; then
+            echo 'stale=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.commit.outputs.changed || steps.site.outputs.stale || github.event_name != 'schedule'
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
+        if: steps.commit.outputs.changed || steps.site.outputs.stale || github.event_name != 'schedule'
+      - if: steps.update.outputs.retry
+        run: exit 1
