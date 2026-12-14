@@ -37,7 +37,7 @@ body,header{color:#513927;background-color:#fff5de;background-image:radial-gradi
 @media(max-width:760px){.ctrl{right:6%;left:6%}#pin{font-size:13px}.ctrl button{width:38px;height:38px}.caption h1{font-size:clamp(32px,9.8vw,39px)}}
 @media(max-width:370px){.ctrl{gap:4px;left:4%;right:4%}.ctrl button{width:34px;height:34px}nav{gap:9px;left:4%;right:4%}#pin{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){
- #auto.running circle{animation:countdown 5.5s linear forwards}
+ #auto.running circle{animation:countdown 3s linear forwards}
  #deck.arriving #bg{animation:land 1050ms cubic-bezier(.18,.82,.24,1) both}
  #deck.arriving .snap{animation:postcard 900ms 210ms cubic-bezier(.17,.83,.29,1.1) both}
  #deck.arriving .tape{animation:stick 430ms 680ms ease-out both}
@@ -84,7 +84,7 @@ function schedule(){
  if(!onHome() || paused || reduced.matches || displayed<0)return
  void autoButton.offsetWidth
  autoButton.classList.add('running')
- timer=setTimeout(()=>hero(1,true),5500)
+ timer=setTimeout(()=>hero(1,true),3000)
 }
 autoButton.onclick=()=>{
  paused=!paused
@@ -109,12 +109,49 @@ function loaded(url){
  image.src=url
  return image.decode().catch(()=>{})
 }
+
+// 每輪打亂營地順序，每個營地有自己的相片抽選袋。
+const photoTrips=trips.map((t,i)=>i).filter(i=>trips[i].p.length)
+const historyCards=[]
+let lastPair=[]
+try{lastPair=JSON.parse(localStorage.getItem('camp-last-pair')||'[]')}catch{}
+function shuffleCards(values){
+ const a=values.slice()
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[a[i],a[j]]=[a[j],a[i]]
+ }
+ return a
+}
+const bags=trips.map(()=>[])
+let order=[]
+function drawCard(){
+ if(!photoTrips.length)return [0,covers[0],covers[0]]
+ if(!order.length){
+  order=shuffleCards(photoTrips)
+  if(order.length>1 && order[0]===lastPair?.[0])order.push(order.shift())
+ }
+ const i=order.shift(),pool=trips[i].p
+ function draw(exclude){
+  if(!bags[i].length){
+   bags[i]=shuffleCards(pool)
+   const j=bags[i].findIndex(x=>!exclude.includes(x))
+   if(j>0)[bags[i][0],bags[i][j]]=[bags[i][j],bags[i][0]]
+  }
+  return bags[i].shift()
+ }
+ const a=draw(lastPair||[]),b=draw([a,...(lastPair||[])])
+ lastPair=[i,a,b]
+ return lastPair
+}
 async function hero(d,automatic=false){
  const ticket=++request
  clearTimeout(timer)
- slide=(slide+d+slides.length)%slides.length
- const [i,img]=slides[slide],t=trips[i]
- const big=img+'.webp',small=snapshots[slide]+'.webp'
+ slide+=d
+ if(slide<0){historyCards.unshift(drawCard());slide=0}
+ if(!historyCards[slide])historyCards.push(drawCard())
+ const [i,img,detail]=historyCards[slide],t=trips[i]
+ const big=img+'.webp',small=detail+'.webp'
  await Promise.all([loaded(big),loaded(small)])
  if(ticket!==request)return
  if(automatic && (!onHome() || paused || reduced.matches)){
@@ -139,7 +176,8 @@ async function hero(d,automatic=false){
  snap.src=small
  $('pin').href='#camp'+i
  $('pin').textContent='第 '+pad(t.num)+' 露　／　'+t.name+'　↗'
- $('counter').textContent=pad(slide+1)+'  ───  '+pad(slides.length)
+ try{localStorage.setItem('camp-last-pair',JSON.stringify(historyCards[slide]))}catch{}
+ if(slide>250){historyCards.shift();slide--}
  displayed=slide
  if(animate){
   void bg.offsetWidth
