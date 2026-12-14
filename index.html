@@ -70,7 +70,7 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 <button id="listen" class="music" type="button" aria-label="開啟音樂" aria-pressed="false">♫</button>
 <audio hidden id="bgm" preload="none"></audio>
 <dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
-<script src="data.js?v=full1"></script><script>
+<script src="data.js?v=full2"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let list=[],idx=0,year='',items=[],pos=0,drag=null,paused=false,film=false,activeTrip=null,inline=null,fromHall=false
 const hall=$('hall'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -233,8 +233,9 @@ async function playFull(v,key,seek=0,preferCopy=false){
    if(!usingCopy)direct=url
    v.onerror=failed
    v.src=url
-   badge.textContent=usingCopy?'相容版 ⇄':'原畫質 ⇄'
-   badge.title=usingCopy?'切回原始影片':'改用相容版'
+   badge.textContent=usingCopy?'相容版 ⇄':copy?'原畫質 ⇄':'原畫質'
+   badge.disabled=!usingCopy&&!copy
+   badge.title=usingCopy?'切回原始影片':copy?'改用相容版':'pCloud 原始影片'
    badge.hidden=false
    badge.onclick=()=>{
     const at=v.currentTime
