@@ -7,28 +7,145 @@ body,header{color:#513927;background-color:#fff5de;background-image:radial-gradi
 @media(max-width:760px){header{height:740px}.caption{top:176px}h1{font-size:39px;margin:10px 0 20px}#bg,.leaving{top:41%;right:9%;width:80%;height:40%}.snap{top:66%;width:36%;height:20%;right:57%}.tape{top:39%;right:34%;width:30%}.ctrl{right:7%;bottom:16px}}
 
 
-#box{overflow:hidden;background:radial-gradient(ellipse at center,#514338,#191814 78%)}
-#stage{display:grid;place-items:center;perspective:1400px;width:100vw;height:100dvh}
-#stage>*{grid-area:1/1;box-shadow:0 20px 58px #0009;border:clamp(4px,1vw,12px) solid #fffaf0;border-bottom-width:clamp(12px,3vh,32px);max-height:min(76dvh,calc(100dvh - 136px));max-width:92vw;background:#141310}
-#stage video{width:min(92vw,1100px);height:min(76dvh,calc(100dvh - 136px));object-fit:contain;border-width:4px}
-#close,#full,aside{z-index:4}#bg{touch-action:pan-y}.snap,.tape{pointer-events:none}.ctrl{z-index:2}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){.tile{transition:transform .35s,box-shadow .35s}.tile:hover{opacity:1;transform:perspective(950px) translateY(-6px) rotateX(4deg) rotateY(-3deg);box-shadow:8px 16px 26px #60361632}}
+
+/* 閱覽照片及影片時，保留完整畫面，直接換張。 */
+#box{overflow:hidden;background:#111}
+#stage{display:grid;place-items:center;width:100vw;height:100dvh}
+#stage>*{max-width:100vw;max-height:calc(100dvh - 136px);object-fit:contain}
+#stage video{width:min(100vw,1250px);height:calc(100dvh - 136px)}
+#close,#full,aside{z-index:4}
+.tile:hover{opacity:1}
+
+/* 首頁的兩張相紙和膠帶分開入場。 */
+.caption{width:fit-content}
+.ctrl{z-index:3}
+#bg{touch-action:pan-y;user-select:none}
+.snap,.tape,.leaving{pointer-events:none}
+#deck{position:absolute;inset:0}
+#deck .leaving{z-index:1}
+#deck .snap{z-index:2}
+#deck .tape{z-index:3}
+#deck .print{box-shadow:0 16px 28px -6px #5c361f48,0 2px 5px #422a1a20}
+#deck .tape{clip-path:polygon(0 0,100% 0,98% 24%,100% 52%,98% 77%,100% 100%,0 100%,2% 72%,0 50%,2% 23%)}
+#auto{display:grid;place-items:center;position:relative;border-color:#51392742;color:#9d391c}
+#auto[hidden]{display:none}
+#auto svg{width:calc(100% + 2px);height:calc(100% + 2px);position:absolute;inset:-1px;transform:rotate(-90deg)}
+#auto span{height:15px;width:12px;border-inline:4px solid currentColor}
+#auto.paused span{width:0;height:0;border:8px solid transparent;border-right:0;border-left:13px solid currentColor;margin-left:4px}
+#auto circle{stroke:currentColor;stroke-width:2;fill:none;stroke-dasharray:100;stroke-dashoffset:100}
+@media(max-width:1030px){.ctrl{right:54%;gap:7px}#pin{font-size:14px;letter-spacing:0}}
+@media(max-width:760px){.ctrl{right:6%;left:6%}#pin{font-size:13px}.ctrl button{width:38px;height:38px}.caption h1{font-size:clamp(32px,9.8vw,39px)}}
+@media(max-width:370px){.ctrl{gap:4px;left:4%;right:4%}.ctrl button{width:34px;height:34px}nav{gap:9px;left:4%;right:4%}#pin{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+ #auto.running circle{animation:countdown 5.5s linear forwards}
+ #deck.arriving #bg{animation:land 1050ms cubic-bezier(.18,.82,.24,1) both}
+ #deck.arriving .snap{animation:postcard 900ms 210ms cubic-bezier(.17,.83,.29,1.1) both}
+ #deck.arriving .tape{animation:stick 430ms 680ms ease-out both}
+ #deck .leaving{animation:depart 720ms cubic-bezier(.62,.03,.7,.6) forwards}
+ @keyframes countdown{to{stroke-dashoffset:0}}
+ @keyframes land{
+  0%{opacity:0;transform:perspective(1100px) translate3d(calc(var(--side)*40%),-12%,-460px) rotateY(calc(var(--side)*-58deg)) rotateZ(22deg)}
+  54%{opacity:1;transform:perspective(1100px) translate3d(0,0,55px) rotateY(9deg) rotateZ(3deg)}
+  100%{transform:perspective(1100px) translate3d(0,0,0) rotateY(0) rotateZ(6deg)}
+ }
+ @keyframes postcard{
+  0%{opacity:0;transform:perspective(800px) translate3d(-60%,45%,100px) rotateX(50deg) rotateZ(-35deg)}
+  65%{opacity:1;transform:perspective(800px) translate3d(0,-4%,10px) rotateX(0) rotateZ(-6deg)}
+  100%{transform:perspective(800px) translate3d(0,0,0) rotateX(0) rotateZ(-9deg)}
+ }
+ @keyframes stick{from{opacity:0;transform:translateY(-90%) rotate(-4deg) scale(1.25)}to{opacity:1;transform:translateY(0) rotate(12deg) scale(1)}}
+ @keyframes depart{
+  from{opacity:1;transform:perspective(1100px) translate3d(0,0,0) rotateY(0) rotateZ(6deg)}
+  to{opacity:0;transform:perspective(1100px) translate3d(calc(var(--side)*-65%),16%,90px) rotateY(calc(var(--side)*65deg)) rotateZ(calc(var(--side)*-24deg))}
+ }
+}
 </style><meta name="robots" content="noindex">
-<header><img id="bg" alt=""><img class="snap" src="73.webp" alt="仙女棒"><i class="tape"></i><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
+<header><div id="deck"><img id="bg" class="print" src="55.webp" fetchpriority="high" alt="樓蜜香菇農場露營封面"><img id="snap" class="print snap" src="73.webp" alt=""><i class="tape"></i></div><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
 <div class="caption"><small>WEEKEND MEMORIES</small><h1>我們的露營日</h1><a class="cta" href="#trips">探索旅程　↓</a></div>
-<div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
+<div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button id="auto" aria-label="暫停輪播封面"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" pathLength="100"/></svg><span></span></button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
 <main><a href="styles.html" style="display:inline-block;margin-bottom:22px">← 四款樣式比較</a><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="cloud" class="cta" style="display:none;margin-bottom:22px" target="_blank" rel="noopener noreferrer">到 pCloud 看完整版 ↗</a></footer></main>
 <dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><a id="full" target="_blank" rel="noopener noreferrer" style="position:absolute;top:22px;left:5%;font-size:14px">pCloud 原始檔 ↗</a><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let slide=4,list=[],idx=0,year=''
-function hero(d){
-slide=(slide+d+slides.length)%slides.length
-let [i,img]=slides[slide],t=trips[i]
-coverFlip(d);$('bg').src=img+'.webp'
-$('pin').href='#camp'+i
-$('pin').textContent='第 '+pad(i+1)+' 露　／　'+t.name+'　↗'
-$('counter').textContent=pad(slide+1)+'  ───  '+pad(slides.length)
+const deck=$('deck'),autoButton=$('auto'),header=document.querySelector('header')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const snapshots=[249,211,145,178,73,7]
+let timer,paused=false,visible=true,request=0,displayed=-1
+function onHome(){
+ return !document.hidden && !box.open && visible && (!location.hash || location.hash==='#trips')
+}
+function schedule(){
+ clearTimeout(timer)
+ autoButton.classList.remove('running')
+ autoButton.hidden=reduced.matches
+ autoButton.classList.toggle('paused',paused)
+ autoButton.setAttribute('aria-label',paused?'繼續輪播封面':'暫停輪播封面')
+ if(!onHome() || paused || reduced.matches || displayed<0)return
+ void autoButton.offsetWidth
+ autoButton.classList.add('running')
+ timer=setTimeout(()=>hero(1,true),5500)
+}
+autoButton.onclick=()=>{
+ paused=!paused
+ schedule()
+}
+function stopMotion(){
+ deck.classList.remove('arriving')
+ deck.querySelector('.leaving')?.remove()
+}
+function sync(){
+ if(!onHome() || reduced.matches)stopMotion()
+ schedule()
+}
+document.addEventListener('visibilitychange',sync)
+reduced.addEventListener('change',sync)
+new IntersectionObserver(([entry])=>{
+ visible=entry.isIntersecting
+ sync()
+},{threshold:0.15}).observe(header)
+function loaded(url){
+ const image=new Image()
+ image.src=url
+ return image.decode().catch(()=>{})
+}
+async function hero(d,automatic=false){
+ const ticket=++request
+ clearTimeout(timer)
+ slide=(slide+d+slides.length)%slides.length
+ const [i,img]=slides[slide],t=trips[i]
+ const big=img+'.webp',small=snapshots[slide]+'.webp'
+ await Promise.all([loaded(big),loaded(small)])
+ if(ticket!==request)return
+ if(automatic && (!onHome() || paused || reduced.matches)){
+  slide=displayed
+  schedule()
+  return
+ }
+ const bg=$('bg'),snap=$('snap')
+ const animate=onHome()&&!reduced.matches
+ stopMotion()
+ deck.style.setProperty('--side',d<0?-1:1)
+ if(animate && displayed>=0){
+  const old=bg.cloneNode()
+  old.removeAttribute('id')
+  old.className='print leaving'
+  old.alt=''
+  old.onanimationend=()=>old.remove()
+  bg.after(old)
+ }
+ bg.src=big
+ bg.alt=t.name+'露營封面'
+ snap.src=small
+ $('pin').href='#camp'+i
+ $('pin').textContent='第 '+pad(i+1)+' 露　／　'+t.name+'　↗'
+ $('counter').textContent=pad(slide+1)+'  ───  '+pad(slides.length)
+ displayed=slide
+ if(animate){
+  void bg.offsetWidth
+  deck.classList.add('arriving')
+ }
+ schedule()
 }
 function render(){
 let hash=location.hash,video=hash=='#videos',trip=trips[hash.match(/^#camp(\d+)$/)?.[1]],all=!trip&&!video
@@ -51,35 +168,25 @@ $('cloud').textContent=trip?'到 pCloud 找「第'+(trip.i+1)+'露」原始檔 �
 else scrollTo(0,0)
 }
 $('filters').onclick=e=>{if(e.target.dataset.year!==undefined){year=e.target.dataset.year;render()}}
-function openItem(i){idx=i;box.showModal();show(0)}
-function show(d){idx=(idx+d+list.length)%list.length;let f=list[idx];$('full').textContent=typeof f=='string'?'到 pCloud 找完整影片 ↗':'到 pCloud 找原圖 ↗';const stage=$('stage'),old=stage.lastElementChild,animate=motionOK()
- if(old){old.pause?.();old.remove()}
- stage.innerHTML=typeof f=='string'?'<video controls playsinline autoplay poster="'+f+'.jpg" src="'+f+'.mp4"></video>':'<img alt="露營照片" src="'+f+'.webp">';const current=stage.lastElementChild
- if(animate){
- if(old&&d){old.style.pointerEvents='none';old.style.zIndex='1';old.inert=true;stage.prepend(old);flip(old,d,true)}
- flip(current,d||1,false)
- }
- $('count').textContent=(idx+1)+' / '+list.length}
-box.onclose=()=>$('stage').replaceChildren()
+function openItem(i){
+ idx=i
+ box.showModal()
+ sync()
+ show(0)
+}
+function show(d){
+ idx=(idx+d+list.length)%list.length
+ const f=list[idx],video=typeof f==='string',stage=$('stage')
+ $('full').textContent=video?'到 pCloud 找完整影片 ↗':'到 pCloud 找原圖 ↗'
+ stage.querySelector('video')?.pause()
+ stage.innerHTML=video?'<video controls playsinline autoplay poster="'+f+'.jpg" src="'+f+'.mp4"></video>':'<img alt="露營照片" src="'+f+'.webp">'
+ $('count').textContent=(idx+1)+' / '+list.length
+}
+box.onclose=()=>{
+ $('stage').replaceChildren()
+ sync()
+}
 box.onkeydown=e=>{if(e.target.tagName!='VIDEO'&&['ArrowLeft','ArrowRight'].includes(e.key))show(e.key=='ArrowLeft'?-1:1)}
-
-const motionOK=()=>window.matchMedia('(prefers-reduced-motion: no-preference)').matches
-function flip(el,d,leaving,cover=false){
- const base=cover?' rotate(6deg)':''
- const rest={transform:'perspective(1300px) translate3d(0,0,0)'+base,opacity:1}
- const away={transform:'perspective(1300px) translate3d('+(-d*80)+'%,8%,120px) rotateY('+(-d*58)+'deg) rotateZ('+(-d*18)+'deg)'+base,opacity:0}
- const back={transform:'perspective(1300px) translate3d('+(d*23)+'%,2%,-410px) rotateY('+(d*30)+'deg) rotateZ('+(d*9)+'deg)'+base,opacity:0.18}
- const anim=el.animate(leaving?[rest,{...rest,offset:.1},away]:[back,rest],{duration:leaving?520:680,easing:'cubic-bezier(.22,.72,.22,1)'})
- if(leaving)anim.onfinish=()=>el.remove()
-}
-function coverFlip(d){
- const bg=$('bg')
- if(!d||!motionOK())return
- document.querySelector('.leaving')?.remove()
- const old=bg.cloneNode()
- old.removeAttribute('id');old.className='leaving';old.style.pointerEvents='none'
- bg.after(old);flip(old,d,true,true);flip(bg,d,false,true)
-}
 function swipe(node,go){
  let start
  node.ontouchstart=e=>{let t=e.touches[0];start=e.touches.length===1?[t.clientX,t.clientY]:null}
@@ -91,7 +198,7 @@ function swipe(node,go){
  }
 }
 swipe(box,show);swipe($('bg'),hero)
-onhashchange=()=>{box.close();render()}
+onhashchange=()=>{box.close();render();sync()}
 if(cloud){$('full').href=cloud;$('cloud').href=cloud;$('cloud').style.display='inline-block'}
 document.querySelectorAll('nav a,.cta[href="#trips"]').forEach(a=>a.onclick=()=>{year='';if(location.hash===a.hash)render()})
 document.addEventListener('click',e=>{let a=e.target.closest('a');if(a&&a.hash&&a.hash===location.hash)document.querySelector('main').scrollIntoView()})
