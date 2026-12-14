@@ -160,11 +160,11 @@ function layout(delta){
 function sync(){
  clearTimeout(timer)
  const run=!paused
- $('auto').textContent=film?(inline&&(!inline.paused||inline.buffering)?'Ⅱ':'▶'):(run?'Ⅱ':'▶')
+ $('auto').textContent=film?(inline&&!inline.paused?'Ⅱ':'▶'):(run?'Ⅱ':'▶')
  $('auto').setAttribute('aria-label',film?'播放或暫停影片':run?'暫停輪播':'開始輪播')
  if(run&&!film&&visible&&!box.open&&!document.hidden&&!drag&&items.length>1)timer=setTimeout(()=>move(1),motion.matches?3000:2515)
 }
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible&&inline){inline.cancelBuffer?.();inline.pause()};sync()}).observe(hall)
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible&&inline){inline.pause()};sync()}).observe(hall)
 document.addEventListener('visibilitychange',sync)
 
 function release(v){
@@ -175,127 +175,87 @@ function release(v){
  v.parentNode?.querySelector('.quality')?.remove()
  v.pause();v.removeAttribute('src');v.load()
 }
-let onlineList,onlineAt=0
-async function compatible(id,digest){
- if(!onlineList||Date.now()-onlineAt>90000){
-  onlineAt=Date.now()
-  onlineList=fetch('https://api.pcloud.com/showpublink?code='+encodeURIComponent(shareCode),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5000)})
-   .then(r=>r.json()).then(r=>r.metadata.contents.find(d=>d.name==='網頁影片')?.contents||[]).catch(()=>[])
- }
- return (await onlineList).find(f=>f.name==='full-'+id+'-'+digest+'.mp4')?.fileid
-}
-async function playFull(v,key,seek=0,preferCopy=false){
- const controller=new AbortController()
- v.cancel=controller
- const notice=document.createElement('div')
- notice.className='msg'
+async function playFull(v,key,seek=0,preferCopy=true){
+ const [original,copy,digest]=originals[key]
+ const ctrl=new AbortController()
+ v.cancel=ctrl
+ const notice=document.createElement('div'),badge=document.createElement('button')
+ notice.className='msg';badge.className='quality';badge.hidden=true
  notice.setAttribute('role','status')
- v.parentNode.append(notice)
- function status(text){
-  notice.hidden=!text;notice.textContent=text
+ v.parentNode.append(notice,badge)
+ v.poster=key+'.jpg';v.preload='auto'
+ let watchdog,delay,serial=0,usingCopy=false,lastTime=seek
+ const attempts=copy?(preferCopy?[true,false]:[false,true]):[false]
+ function status(text){notice.hidden=!text;notice.textContent=text}
+ function clear(){clearTimeout(watchdog);clearTimeout(delay)}
+ function cleanup(){
+  clear();serial++
+  v.onwaiting=v.onstalled=v.onplaying=v.onloadeddata=v.onloadedmetadata=v.ontimeupdate=v.onerror=null
  }
- function action(label,fn){
-  const b=document.createElement('button');b.textContent=label
-  b.onclick=e=>{e.stopPropagation();fn()};notice.append(b)
+ ctrl.signal.onabort=cleanup
+ function retry(useCopy=true){
+  const at=v.currentTime||lastTime
+  release(v);playFull(v,key,at,useCopy)
  }
- const badge=document.createElement('button')
- badge.className='quality';badge.hidden=true
- v.parentNode.append(badge)
- status('正在載入 pCloud 原畫質…')
- v.poster=key+'.jpg'
- let direct='',usingCopy=false
- let poll=0
- function cancelBuffer(){
-  clearInterval(poll);poll=0;v.buffering=false
+ function action(text,fn){
+  const btn=document.createElement('button')
+  btn.textContent=text;btn.onclick=e=>{e.stopPropagation();fn()}
+  notice.append(btn)
  }
- function buffer(target){
-  if(controller.signal.aborted||poll||v.ended)return
-  const started=performance.now()
-  v.buffering=true
-  if(!v.paused)v.pause()
-  music()
-  function check(){
-   if(controller.signal.aborted||v.error)return cancelBuffer()
-   const at=v.currentTime
-   let ahead=0
-   for(let i=0;i<v.buffered.length;i++){
-    if(v.buffered.start(i)<=at+.15&&v.buffered.end(i)>at){
-     ahead=v.buffered.end(i)-at;break
-    }
-   }
-   const goal=Number.isFinite(v.duration)?Math.min(target,Math.max(.1,v.duration-at)):target
-   const elapsed=performance.now()-started
-   if((ahead>=goal-.08&&v.readyState>=2)||elapsed>=12000){
-    cancelBuffer()
-    status('正在播放…')
-    v.play().catch(err=>{
-     if(err.name==='NotAllowedError'&&!controller.signal.aborted){status('請按影片播放鍵');music()}
-    })
-    return
-   }
-   status('緩衝中 · '+Math.min(99,Math.floor(ahead/goal*100))+'%')
-  }
-  poll=setInterval(check,220)
-  check()
- }
- v.cancelBuffer=()=>{if(poll){cancelBuffer();status('');music()}}
- controller.signal.addEventListener('abort',()=>{cancelBuffer();v.onwaiting=null;v.cancelBuffer=null})
- v.onplaying=()=>{cancelBuffer();status('');music()}
- v.onwaiting=()=>{
-  if(!v.paused&&!v.seeking&&!v.ended&&v.currentTime>0.3&&!v.error)buffer(8)
- }
- v.preload='auto'
- v.onloadeddata=()=>{if(!v.videoWidth&&v.duration>0){v.pause();failed()}}
- const attempts=preferCopy?[true,false]:[false,true]
- async function failed(){
-  cancelBuffer()
-  if(controller.signal.aborted)return
-  if(attempts.length)return start()
-  badge.hidden=true
-  status(direct?'此瀏覽器無法播放原片，請換用支援原始格式的裝置。':'暫時無法連上原片。')
+ function failed(slow=false){
+  if(ctrl.signal.aborted)return
+  lastTime=v.currentTime||lastTime
+  cleanup()
+  if(attempts.length&&(!slow||!usingCopy))return start()
+  v.pause()
+  status(slow?'連線過慢，請重新連線':'影片暫時無法播放')
   notice.append(document.createElement('br'))
-  action('重試',()=>{release(v);playFull(v,key,seek)})
-  if(direct){
-   const a=document.createElement('a');a.href=direct;a.target='_blank';a.rel='noopener';a.textContent='開啟完整版';notice.append(a)
-  }
-  action('只看短片',()=>{v.onloadeddata=null;v.onerror=()=>status('短片載入失敗');v.src=key+'.mp4';status('');v.play().catch(()=>{})})
+  action('從這裡重試',()=>retry(true))
+  if(copy)action(usingCopy?'試播原畫質':'切換流暢版',()=>retry(!usingCopy))
+ }
+ function watch(){
+  if(watchdog||v.paused||v.ended)return
+  const at=v.currentTime
+  delay=setTimeout(()=>status('正在讀取影片…'),850)
+  watchdog=setTimeout(()=>{
+   watchdog=null
+   if(v.paused||v.currentTime>at+.1){status('');return}
+   failed(true)
+  },12000)
  }
  async function start(){
-  if(controller.signal.aborted)return
+  const ticket=++serial
   usingCopy=attempts.shift()
-  v.onerror=null;badge.hidden=true
+  badge.hidden=true
+  status(usingCopy?'正在載入流暢版…':'正在載入原畫質…')
+  const timeout=setTimeout(()=>{if(ticket===serial)failed(true)},10000)
   try{
-   const id=usingCopy?(copy||await compatible(original,digest)):original
-   if(!id)throw Error('no copy')
-   status(usingCopy?'正在載入相容版…':'正在載入 pCloud 原畫質…')
-   const a=await request('getpublinkdownload',id)
-   if(controller.signal.aborted)return
-   const host=a.hosts.find(h=>/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(h))
-   if(!host||!a.path.startsWith('/'))throw Error('source')
-   const url='https://'+host+a.path
-   if(!usingCopy)direct=url
-   v.onerror=failed
-   v.src=url
-   badge.textContent=usingCopy?'相容版 ⇄':copy?'原畫質 ⇄':'原畫質'
-   badge.disabled=!usingCopy&&!copy
-   badge.title=usingCopy?'切回原始影片':copy?'改用相容版':'pCloud 原始影片'
-   badge.hidden=false
-   badge.onclick=()=>{
-    const at=v.currentTime
-    release(v);playFull(v,key,at,!usingCopy)
-   }
-   if(seek>0)v.currentTime=seek
-   buffer(5)
-  }catch{failed()}
- }
- const [original,copy,digest]=originals[key]
- async function request(method,id=original){
-  const url=new URL('https://api.pcloud.com/'+method)
-  url.search=new URLSearchParams({code:shareCode,fileid:id})
-  const r=await fetch(url,{signal:controller.signal,cache:'no-store',referrerPolicy:'no-referrer'})
-  const data=await r.json()
-  if(data.result!==0)throw Error('unavailable')
-  return data
+   const url=new URL('https://api.pcloud.com/getpublinkdownload')
+   url.search=new URLSearchParams({code:shareCode,fileid:usingCopy?copy:original})
+   const response=await fetch(url,{signal:ctrl.signal,cache:'no-store',referrerPolicy:'no-referrer'})
+   const a=await response.json()
+   if(ticket!==serial)return
+   const host=a.hosts?.find(h=>/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(h))
+   if(!host||!a.path.startsWith('/'))throw Error()
+   badge.textContent=usingCopy?'流暢版 ⇄':copy?'原畫質 ⇄':'原畫質'
+   badge.disabled=!copy;badge.hidden=false
+   badge.title=usingCopy?'切回原始影片':'改用完整流暢版'
+   badge.onclick=()=>retry(!usingCopy)
+   v.onerror=()=>failed()
+   v.onloadedmetadata=()=>{if(lastTime>0&&lastTime<v.duration)v.currentTime=lastTime}
+   v.onloadeddata=()=>{if(!v.videoWidth&&v.duration>0)failed()}
+   v.onstalled=v.onwaiting=watch
+   v.onplaying=()=>{clear();watchdog=null;status('');music()}
+   v.ontimeupdate=()=>{if(!v.paused&&v.currentTime>lastTime+.1){clear();watchdog=null;status('')}lastTime=v.currentTime}
+   v.src='https://'+host+a.path
+   v.play().catch(err=>{
+    if(ticket!==serial)return
+    if(err.name==='NotAllowedError'){clear();watchdog=null;status('請按影片播放鍵')}
+    else if(err.name!=='AbortError')failed()
+   })
+   watch()
+  }catch{if(ticket===serial)failed()}
+  finally{clearTimeout(timeout)}
  }
  await start()
 }
@@ -320,7 +280,7 @@ function move(step){
 }
 function focusMedia(){
  if(!film)return expand()
- if(inline){if(inline.buffering){inline.cancelBuffer();sync();return}inline.paused?inline.play().catch(()=>{}):inline.pause();return}
+ if(inline){inline.paused?inline.play().catch(()=>{}):inline.pause();return}
  const vid=document.createElement('video')
  inline=vid;vid.controls=true;vid.playsInline=true;vid.preload='metadata'
  hall.children[2].firstElementChild.append(vid)
@@ -388,7 +348,7 @@ function chooseSong(){
  bgm.src=lastSong[0]
 }
 function music(){
- const video=!!(inline&&(!inline.paused||inline.buffering))||!!(box.open && $('stage').querySelector('video'))
+ const video=!!(inline&&!inline.paused)||!!(box.open && $('stage').querySelector('video'))
  const play=enabled&&!waiting&&!video&&!document.hidden
  listen.hidden=video
  if(play&&!lastSong)chooseSong()
