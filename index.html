@@ -54,6 +54,7 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 .msg{position:absolute;top:12%;left:50%;transform:translateX(-50%);font-size:14px;background:#0a1624ed;color:white;z-index:5;border-radius:12px;text-align:center;padding:10px 16px;width:max-content;max-width:90%;pointer-events:auto}
 .msg button,.msg a{display:inline-block;width:auto;height:auto;padding:7px 10px;font-size:14px;border:0;color:var(--gold)}
 .frame:has(video) .filmIcon{display:none}
+.quality{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#03111ccd;color:#ffdcaa;border:1px solid #ffffff45;border-radius:18px;padding:6px 12px;font-size:12px;width:auto;height:auto;z-index:6;pointer-events:auto;white-space:nowrap}
 </style>
 <header>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -169,6 +170,7 @@ function release(v){
  v.cancel?.abort()
  v.onloadeddata=v.onended=v.onpause=v.onplay=v.onerror=v.onplaying=null
  v.parentNode?.querySelector('.msg')?.remove()
+ v.parentNode?.querySelector('.quality')?.remove()
  v.pause();v.removeAttribute('src');v.load()
 }
 let onlineList,onlineAt=0
@@ -180,7 +182,7 @@ async function compatible(id,digest){
  }
  return (await onlineList).find(f=>f.name==='full-'+id+'-'+digest+'.mp4')?.fileid
 }
-async function playFull(v,key,seek=0){
+async function playFull(v,key,seek=0,preferCopy=false){
  const controller=new AbortController()
  v.cancel=controller
  const notice=document.createElement('div')
@@ -194,28 +196,53 @@ async function playFull(v,key,seek=0){
   const b=document.createElement('button');b.textContent=label
   b.onclick=e=>{e.stopPropagation();fn()};notice.append(b)
  }
- status('正在載入完整版…')
+ const badge=document.createElement('button')
+ badge.className='quality';badge.hidden=true
+ v.parentNode.append(badge)
+ status('正在載入 pCloud 原畫質…')
  v.poster=key+'.jpg'
+ let direct='',usingCopy=false
  v.onplaying=()=>status('')
  v.onloadeddata=()=>{if(!v.videoWidth&&v.duration>0){v.pause();failed()}}
- let sources=[],direct=''
- function failed(){
+ const attempts=preferCopy?[true,false]:[false,true]
+ async function failed(){
   if(controller.signal.aborted)return
-  if(sources.length)return start()
+  if(attempts.length)return start()
+  badge.hidden=true
   status(direct?'此瀏覽器無法播放原片，請換用支援原始格式的裝置。':'暫時無法連上原片。')
   notice.append(document.createElement('br'))
   action('重試',()=>{release(v);playFull(v,key,seek)})
   if(direct){
    const a=document.createElement('a');a.href=direct;a.target='_blank';a.rel='noopener';a.textContent='開啟完整版';notice.append(a)
   }
-  action('只看短片',()=>{v.onerror=()=>status('短片載入失敗');v.src=key+'.mp4';status('');v.play().catch(()=>{})})
+  action('只看短片',()=>{v.onloadeddata=null;v.onerror=()=>status('短片載入失敗');v.src=key+'.mp4';status('');v.play().catch(()=>{})})
  }
- function start(){
+ async function start(){
   if(controller.signal.aborted)return
-  v.onerror=failed
-  v.src=sources.shift()
-  if(seek>0)v.currentTime=seek
-  v.play().catch(err=>{if(err.name==='NotAllowedError')status('請按影片播放鍵')})
+  usingCopy=attempts.shift()
+  v.onerror=null;badge.hidden=true
+  try{
+   const id=usingCopy?(copy||await compatible(original,digest)):original
+   if(!id)throw Error('no copy')
+   status(usingCopy?'正在載入相容版…':'正在載入 pCloud 原畫質…')
+   const a=await request('getpublinkdownload',id)
+   if(controller.signal.aborted)return
+   const host=a.hosts.find(h=>/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(h))
+   if(!host||!a.path.startsWith('/'))throw Error('source')
+   const url='https://'+host+a.path
+   if(!usingCopy)direct=url
+   v.onerror=failed
+   v.src=url
+   badge.textContent=usingCopy?'相容版 ⇄':'原畫質 ⇄'
+   badge.title=usingCopy?'切回原始影片':'改用相容版'
+   badge.hidden=false
+   badge.onclick=()=>{
+    const at=v.currentTime
+    release(v);playFull(v,key,at,!usingCopy)
+   }
+   if(seek>0)v.currentTime=seek
+   v.play().catch(err=>{if(err.name==='NotAllowedError')status('請按影片播放鍵')})
+  }catch{failed()}
  }
  const [original,copy,digest]=originals[key]
  async function request(method,id=original){
@@ -226,30 +253,7 @@ async function playFull(v,key,seek=0){
   if(data.result!==0)throw Error('unavailable')
   return data
  }
- try{
-  let variants
-  const ready=copy||await compatible(original,digest).catch(()=>null)
-  if(ready){
-   try{
-    const a=await request('getpublinkdownload',ready)
-    for(const h of a.hosts.slice(0,2))if(/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(h))sources.push('https://'+h+a.path)
-   }catch{}
-  }
-  if(sources.length){direct=sources[0];start();return}
-  try{variants=(await request('getpubvideolinks')).variants}catch{}
-  if(!variants?.length)variants=[{...await request('getpublinkdownload'),isoriginal:true}]
-  const sorted=variants.filter(a=>a.isoriginal||a.videocodec==='h264').sort((a,b)=>Number(!!a.isoriginal)-Number(!!b.isoriginal)||Math.abs(a.height-720)-Math.abs(b.height-720))
-  for(const item of sorted){
-   for(const host of item.hosts.slice(0,2)){
-    if(!/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(host)||!item.path.startsWith('/'))continue
-    const url='https://'+host+item.path
-    if(item.isoriginal&&!direct)direct=url
-    sources.push(url)
-   }
-  }
-  if(!sources.length)throw Error('no source')
-  start()
- }catch{failed()}
+ await start()
 }
 function stopFilm(){
  if(!inline)return
@@ -292,7 +296,7 @@ $('next').onclick=()=>move(1)
 $('auto').onclick=()=>{if(film)focusMedia();else{paused=!paused;sync()}}
 hall.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
- if(e.target.closest('.msg'))return
+ if(e.target.closest('.msg,.quality'))return
  if(e.target.tagName==='VIDEO'&&e.clientY>e.target.getBoundingClientRect().bottom-62)return
  clearTimeout(timer);cancelAnimationFrame(raf)
  const card=e.target.closest('.screen')
