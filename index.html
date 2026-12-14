@@ -55,6 +55,8 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 .msg button,.msg a{display:inline-block;width:auto;height:auto;padding:7px 10px;font-size:14px;border:0;color:var(--gold)}
 .frame:has(video) .filmIcon{display:none}
 .quality{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#03111ccd;color:#ffdcaa;border:1px solid #ffffff45;border-radius:18px;padding:6px 12px;font-size:12px;width:auto;height:auto;z-index:6;pointer-events:auto;white-space:nowrap}
+#photoState{position:absolute;top:23px;left:50%;transform:translateX(-50%);color:#ffda9e;font-size:13px;white-space:nowrap}
+#stage img{max-width:100vw;object-fit:contain}
 </style>
 <header>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -69,8 +71,8 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 <main><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a></footer></main>
 <button id="listen" class="music" type="button" aria-label="開啟音樂" aria-pressed="false">♫</button>
 <audio hidden id="bgm" preload="none"></audio>
-<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
-<script src="data.js?v=full2"></script><script>
+<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><span id="photoState" role="status"></span><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
+<script src="data.js?v=photo1"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let list=[],idx=0,year='',items=[],pos=0,drag=null,paused=false,film=false,activeTrip=null,inline=null,fromHall=false
 const hall=$('hall'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -408,17 +410,58 @@ function openItem(i,at=0){
  sync()
  show(0,at)
 }
+
+let pendingPhoto
+function clearPhoto(){
+ pendingPhoto?.abort()
+ pendingPhoto=null
+ $('photoState').textContent=''
+}
+async function originalPhoto(preview,id){
+ const request=new AbortController(),signal=request.signal
+ pendingPhoto=request
+ const label=$('photoState')
+ const image=new Image()
+ image.alt=preview.alt
+ image.referrerPolicy='no-referrer'
+ label.textContent='原圖載入中…'
+ signal.onabort=()=>image.removeAttribute('src')
+ const slow=setTimeout(()=>{if(!signal.aborted)label.textContent='目前顯示預覽 · 原圖載入中'},6000)
+ try{
+  const params=new URLSearchParams({fileid:photoIds[id],code:shareCode})
+  const r=await fetch('https://api.pcloud.com/getpublinkdownload?'+params,{signal,cache:'no-store',referrerPolicy:'no-referrer'})
+  const data=await r.json()
+  if(signal.aborted)return
+  if(data.result!==0||!data.path.startsWith('/'))throw Error()
+  for(const host of data.hosts.slice(0,3)){
+   if(!/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(host))continue
+   image.src='https://'+host+data.path
+   try{await image.decode()}catch{if(signal.aborted)return;continue}
+   if(signal.aborted||!preview.isConnected)return
+   preview.replaceWith(image)
+   pendingPhoto=null
+   label.textContent='原圖 · '+image.naturalWidth+' × '+image.naturalHeight
+   return
+  }
+  throw Error()
+ }catch{
+  if(!signal.aborted)label.textContent='原圖未載入 · 顯示預覽'
+ }finally{clearTimeout(slow)}
+}
 function show(d,at=0){
+ clearPhoto()
  const files=fromHall?items.map(x=>x.file):list;idx=(idx+d+files.length)%files.length
  const f=files[idx],video=typeof f==='string',stage=$('stage')
 
  release(stage.querySelector('video'))
  stage.innerHTML=video?'<video controls playsinline preload="metadata"></video>':'<img alt="露營照片" src="'+f+'.webp">'
  if(video)playFull(stage.querySelector('video'),f,at)
+ else originalPhoto(stage.querySelector('img'),f)
  music()
  $('count').textContent=(idx+1)+' / '+files.length
 }
 box.onclose=()=>{
+ clearPhoto()
  if(fromHall){fromHall=false;pos=loop(idx);refresh()}
  release($('stage').querySelector('video'))
  $('stage').replaceChildren()
