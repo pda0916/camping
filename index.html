@@ -70,8 +70,8 @@ dialog .music{position:absolute;top:14px;left:14px;bottom:auto;right:auto;width:
 <div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button id="auto" aria-label="暫停輪播封面"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" pathLength="100"/></svg><span></span></button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
 <main><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a></footer></main>
 <button class="music" type="button" aria-pressed="false">♫ 開啟音樂</button>
-<audio id="trail" src="trail.mp3" loop preload="none"></audio>
-<audio id="moon" src="moon.mp3" loop preload="none"></audio>
+<audio id="trail" preload="none"></audio>
+<audio id="moon" preload="none"></audio>
 <dialog id="box"><button class="music" type="button" aria-pressed="false">♫ 開啟音樂</button><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
@@ -161,15 +161,40 @@ function safeName(value){
 
 let enabled=false,activeTrack=null
 const buttons=document.querySelectorAll('.music')
+const songs={
+ trail:[['trail','林間散步'],['creek','溪邊跳跳'],['picnic','野餐日'],['sun','晴天出發']],
+ moon:[['berry','草莓汽水'],['honey','蜂蜜鬆餅'],['peach','蜜桃微風'],['candy','棉花糖']]
+}
+function choose(track){
+ if(!track.queue?.length){
+  const pool=songs[track.id].slice()
+  for(let i=pool.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   ;[pool[i],pool[j]]=[pool[j],pool[i]]
+  }
+  if(pool[0][1]===track.song)[pool[0],pool[1]]=[pool[1],pool[0]]
+  track.queue=pool
+ }
+ const [file,title]=track.queue.shift()
+ track.song=title
+ track.src=file+'.mp3'
+ track.onended=()=>{
+  if(activeTrack!==track)return
+  activeTrack=null
+  choose(track)
+  music()
+ }
+}
 function music(){
  const video=box.open && $('stage').querySelector('video')
  const album=box.open || /^#(camp|videos)/.test(location.hash)
  const track=album?$('moon'):$('trail')
  const next=enabled&&!video&&!document.hidden?track:null
+ if(next&&!track.song)choose(track)
  for(const b of buttons){
   b.hidden=!!video
   b.setAttribute('aria-pressed',String(enabled))
-  b.textContent=enabled?'Ⅱ '+(album?'月下營燈':'林間散步'):'♫ 開啟音樂'
+  b.textContent=enabled?'Ⅱ '+(track.song||'音樂'):'♫ 開啟音樂'
   b.setAttribute('aria-label',enabled?'暫停背景音樂':'開啟背景音樂')
  }
  if(activeTrack===next)return
