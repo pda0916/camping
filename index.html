@@ -66,34 +66,19 @@ footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap
 .music{z-index:12}
 body:has(#box[open]) .music{top:14px;bottom:auto;right:auto;left:14px}
 
-#radio{position:fixed;z-index:13;right:6px;bottom:max(6px,env(safe-area-inset-bottom));width:200px;background:#fff5de;border-radius:8px 8px 0 0;box-shadow:0 3px 14px #29170944}
-#radio iframe{display:block;width:200px;height:200px;border:0}
-#radio .bar{display:flex;align-items:center;height:30px;padding-left:6px;font-size:12px;gap:3px}
-#song{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#radio button{font-size:21px;width:30px}
-#radio a{font-size:0}
-#radio a:after{content:'↗';font-size:17px;padding:4px}
-@media(min-width:640px),(orientation:landscape){
- body:has(#radio:not([hidden])) #stage{width:calc(100vw - 214px);justify-self:start}
- body:has(#radio:not([hidden])) #stage>*{max-width:100%}
- body:has(#radio:not([hidden])) aside{right:214px;left:0;justify-content:center}
-}
-@media(max-width:639px) and (orientation:portrait){
- body:has(#radio:not([hidden])) #stage{height:calc(100dvh - 242px - env(safe-area-inset-bottom));align-self:start;padding-top:70px}
- body:has(#radio:not([hidden])) #stage>*{max-height:calc(100dvh - 312px - env(safe-area-inset-bottom))}
- body:has(#radio:not([hidden])) aside{left:0;right:206px;bottom:calc(42px + env(safe-area-inset-bottom));flex-direction:column;gap:14px}
- body:has(#radio:not([hidden])) footer{padding-bottom:155px}
-}
+
+#listen{width:44px;height:44px;border-radius:50%;padding:0;font-size:21px}
+#listen[aria-pressed=true]{background:#aa4324;font-size:17px}
+footer details{flex-basis:100%;font-size:13px;line-height:2;color:#735640}
+footer summary{cursor:pointer}footer details a{text-decoration:underline}
 @media(max-width:760px){.music{padding:10px 13px;font-size:13px}header{height:794px}.ctrl{bottom:75px}#deck{bottom:54px}}
 </style>
 <header><div id="deck"><img id="bg" class="print" fetchpriority="high" alt=""><img id="snap" class="print snap" alt=""><i class="tape"></i></div><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
 <div class="caption"><small>WEEKEND MEMORIES</small><h1>我們的露營日</h1><a class="cta" href="#trips">探索旅程　↓</a></div>
 <div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button id="auto" aria-label="暫停輪播封面"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" pathLength="100"/></svg><span></span></button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
-<main><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a></footer></main>
-<button id="listen" class="music" type="button">♫ 隨機聽歌</button>
-<section id="radio" hidden aria-label="YouTube 華語歌單">
-<div class="bar"><span id="song"></span><a id="watch" aria-label="在 YouTube 開啟歌曲" target="_blank" rel="noopener">YouTube ↗</a><button id="stop" aria-label="關閉音樂">×</button></div>
-<div id="player"></div></section>
+<main><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a><details><summary>音樂與授權</summary>詞曲及錄音來源 <a href="https://freemusicarchive.org/music/adeline-yeo-hp/">Adeline Yeo (HP) · Free Music Archive</a><br><a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/meng-zhong-de-ni/" target="_blank" rel="noopener">夢中的你</a> · <a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/nishiwodexingchen/" target="_blank" rel="noopener">你是我的星辰</a> · <a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/xintiaodeshengyin/" target="_blank" rel="noopener">心跳的聲音</a> · <a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/fengzhongdenenan/" target="_blank" rel="noopener">風中的呢喃</a><br><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 音訊未修改</details></footer></main>
+<button id="listen" class="music" type="button" aria-label="開啟音樂" aria-pressed="false">♫</button>
+<audio hidden id="bgm" preload="none"></audio>
 <dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
@@ -182,13 +167,11 @@ function safeName(value){
 }
 
 
-const songs=[
- ['sqBU8XyMgoc','梁靜茹・暖暖'],['0tz5vVKe64w','周杰倫・甜甜的'],
- ['IFTZtuXKzFs','五月天、陳綺貞・私奔到月球'],['NAODcPQcy9U','王心凌・愛你'],
- ['RmrVpCVoVJU','范瑋琪・最重要的決定'],['3r7qV8nm5c4','五月天・戀愛ING']
-]
-let queue=[],player,lastSong,enabled=false,blocked=false,resume=false,errors=0
-function nextSong(){
+const songs=[["music/meng-zhong-de-ni.mp3", "夢中的你"], ["music/nishiwodexingchen.mp3", "你是我的星辰"], ["music/xintiaodeshengyin.mp3", "心跳的聲音"], ["music/fengzhongdenenan.mp3", "風中的呢喃"]]
+const bgm=$('bgm'),listen=$('listen')
+let queue=[],lastSong=null,enabled=false,version=0
+bgm.volume=.35
+function chooseSong(){
  if(!queue.length){
   queue=songs.slice()
   for(let i=queue.length-1;i>0;i--){
@@ -198,58 +181,30 @@ function nextSong(){
   if(queue[0]===lastSong)[queue[0],queue[1]]=[queue[1],queue[0]]
  }
  lastSong=queue.shift()
- const [id,title]=lastSong
- $('song').textContent=title
- $('watch').href='https://www.youtube.com/watch?v='+id
- if(player){player.loadVideoById(id);return}
- player=new YT.Player('player',{
-  videoId:id,width:200,height:200,playerVars:{playsinline:1,origin:location.origin},
-  events:{
-   onReady:e=>{if(enabled&&!blocked)e.target.playVideo()},
-   onStateChange:e=>{
-    if(e.data===1){errors=0;if(blocked||!enabled)e.target.pauseVideo()}
-    if(e.data===0&&enabled&&!blocked)nextSong()
-   },
-   onError:()=>{if(enabled&&!blocked&&++errors<songs.length)nextSong();else $('song').textContent='請到 YouTube 收聽'}
-  }
- })
-}
-window.onYouTubeIframeAPIReady=()=>{if(enabled&&!blocked)nextSong()}
-$('listen').onclick=()=>{
- enabled=true
- music()
- if(window.YT?.Player)nextSong()
- else if(!$('ytapi')){
-  const api=document.createElement('script')
-  api.id='ytapi';api.src='https://www.youtube.com/iframe_api'
-  $('song').textContent='正在載入 YouTube…'
-  $('watch').href='https://www.youtube.com/watch?v='+songs[0][0]
-  api.onerror=()=>{api.remove();$('song').textContent='請到 YouTube 收聽'}
-  document.head.append(api)
- }
-}
-$('stop').onclick=()=>{
- enabled=false;resume=false;errors=0
- player?.destroy();player=null
- if(!$('player')){const div=document.createElement('div');div.id='player';$('radio').append(div)}
- music()
+ bgm.src=lastSong[0]
 }
 function music(){
  const video=!!(box.open && $('stage').querySelector('video'))
- if(video&&!blocked){
-  resume=[1,3].includes(player?.getPlayerState?.())
-  player?.pauseVideo?.()
+ const play=enabled&&!video&&!document.hidden
+ listen.hidden=video
+ if(play&&!lastSong)chooseSong()
+ listen.textContent=play?'Ⅱ':'♫'
+ listen.title=play?'暫停音樂 · '+lastSong[1]:'開啟隨機音樂'
+ listen.setAttribute('aria-label',listen.title)
+ listen.setAttribute('aria-pressed',String(play))
+ if(!play){version++;bgm.pause()}
+ else if(bgm.paused){
+  const current=++version
+  bgm.play().catch(()=>{
+   if(current===version){enabled=false;music();listen.title='點一下重新播放音樂'}
+  })
  }
- $('listen').hidden=video||enabled
- $('radio').hidden=video||!enabled
- if(!video&&blocked&&enabled){
-  if(!player&&window.YT?.Player)nextSong()
-  else if(resume)player?.playVideo?.()
- }
- blocked=video
  document.querySelector('header').inert=box.open
  document.querySelector('main').inert=box.open
 }
+listen.onclick=()=>{enabled=!enabled;music()}
+bgm.onended=()=>{chooseSong();music()}
+document.addEventListener('visibilitychange',music)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.open)box.close()})
 function render(){
  music()
