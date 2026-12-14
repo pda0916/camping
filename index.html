@@ -19,7 +19,7 @@ body,header{color:#513927;background-color:#fff5de;background-image:radial-gradi
 /* 首頁的兩張相紙和膠帶分開入場。 */
 .caption{width:fit-content}
 .ctrl{z-index:3}
-#bg{touch-action:pan-y;user-select:none}
+html,body,main,header,dialog,button,a,img,video,#stage,aside{touch-action:manipulation}#bg,#stage img{touch-action:pan-y pinch-zoom;user-select:none}
 .snap,.tape,.leaving{pointer-events:none}
 #deck{position:absolute;inset:0}
 #deck .leaving{z-index:1}
