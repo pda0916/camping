@@ -61,18 +61,31 @@ html,body,main,header,dialog,button,a,img,video,#stage,aside{touch-action:manipu
 }
 footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px}#home{background:#513927;color:#fff5de}
 .music{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));right:3%;z-index:6;background:#513927;color:#fff6df;border:1px solid #fff6df66;box-shadow:0 4px 15px #35230d35;border-radius:40px;font:bold 14px Arial,sans-serif;padding:12px 17px}
-.music[aria-pressed=true]{background:#a33e20}
-dialog .music{position:absolute;top:14px;left:14px;bottom:auto;right:auto;width:auto;height:42px}
+
+#box{position:fixed;inset:0;z-index:10;margin:0}
+.music{z-index:12}
+body:has(#box[open]) .music{top:14px;bottom:auto;right:auto;left:14px}
+#radio{position:fixed;z-index:13;right:14px;bottom:16px;width:min(360px,calc(100vw - 28px));background:#fff5de;border-radius:15px;box-shadow:0 6px 34px #29170955;padding:8px}
+#radio iframe{display:block;width:100%;height:200px;border:0}
+#radio .bar{display:flex;align-items:center;gap:10px;padding:0 6px 5px;font-size:14px}
+#song{flex:1;font-weight:bold}
+#radio button{font-size:24px;width:32px}
+#radio a{text-decoration:underline}
+body:has(#box[open]) #radio{bottom:76px}
+@media(min-width:901px){body:has(#radio:not([hidden])) #stage{width:calc(100vw - 390px)}body:has(#radio:not([hidden])) #stage>*{max-width:100%}}
+@media(max-width:900px){body:has(#radio:not([hidden])) #stage{height:calc(100dvh - 270px);align-self:start}body:has(#radio:not([hidden])) #stage>*{max-height:calc(100dvh - 413px)}}
+@media(max-height:500px){#radio{width:260px;bottom:4px!important}body:has(#radio:not([hidden])) #stage{width:calc(100vw - 280px);height:100dvh}body:has(#radio:not([hidden])) #stage>*{max-height:calc(100dvh - 116px);max-width:100%}body:has(#radio:not([hidden])) aside{left:4%}}
 @media(max-width:760px){.music{padding:10px 13px;font-size:13px}header{height:794px}.ctrl{bottom:75px}#deck{bottom:54px}}
 </style>
 <header><div id="deck"><img id="bg" class="print" fetchpriority="high" alt=""><img id="snap" class="print snap" alt=""><i class="tape"></i></div><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
 <div class="caption"><small>WEEKEND MEMORIES</small><h1>我們的露營日</h1><a class="cta" href="#trips">探索旅程　↓</a></div>
 <div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button id="auto" aria-label="暫停輪播封面"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" pathLength="100"/></svg><span></span></button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
 <main><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a></footer></main>
-<button class="music" type="button" aria-pressed="false">♫ 開啟音樂</button>
-<audio id="trail" preload="none"></audio>
-<audio id="moon" preload="none"></audio>
-<dialog id="box"><button class="music" type="button" aria-pressed="false">♫ 開啟音樂</button><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
+<button id="listen" class="music" type="button">♫ 隨機聽歌</button>
+<section id="radio" hidden aria-label="YouTube 華語歌單">
+<div class="bar"><span id="song"></span><a id="watch" target="_blank" rel="noopener">YouTube ↗</a><button id="stop" aria-label="關閉音樂">×</button></div>
+<div id="player"></div></section>
+<dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
 <script src="data.js"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let slide=0,list=[],idx=0,year=''
@@ -159,58 +172,76 @@ function safeName(value){
  return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 }
 
-let enabled=false,activeTrack=null
-const buttons=document.querySelectorAll('.music')
-const songs={
- trail:[['trail','林間散步'],['creek','溪邊跳跳'],['picnic','野餐日'],['sun','晴天出發']],
- moon:[['berry','草莓汽水'],['honey','蜂蜜鬆餅'],['peach','蜜桃微風'],['candy','棉花糖']]
-}
-function choose(track){
- if(!track.queue?.length){
-  const pool=songs[track.id].slice()
-  for(let i=pool.length-1;i>0;i--){
+
+const songs=[
+ ['sqBU8XyMgoc','梁靜茹・暖暖'],['0tz5vVKe64w','周杰倫・甜甜的'],
+ ['IFTZtuXKzFs','五月天、陳綺貞・私奔到月球'],['NAODcPQcy9U','王心凌・愛你'],
+ ['RmrVpCVoVJU','范瑋琪・最重要的決定'],['3r7qV8nm5c4','五月天・戀愛ING']
+]
+let queue=[],player,lastSong,enabled=false,blocked=false,resume=false,errors=0
+function nextSong(){
+ if(!queue.length){
+  queue=songs.slice()
+  for(let i=queue.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1))
-   ;[pool[i],pool[j]]=[pool[j],pool[i]]
+   ;[queue[i],queue[j]]=[queue[j],queue[i]]
   }
-  if(pool[0][1]===track.song)[pool[0],pool[1]]=[pool[1],pool[0]]
-  track.queue=pool
+  if(queue[0]===lastSong)[queue[0],queue[1]]=[queue[1],queue[0]]
  }
- const [file,title]=track.queue.shift()
- track.song=title
- track.src=file+'.mp3'
- track.onended=()=>{
-  if(activeTrack!==track)return
-  activeTrack=null
-  choose(track)
-  music()
+ lastSong=queue.shift()
+ const [id,title]=lastSong
+ $('song').textContent=title
+ $('watch').href='https://www.youtube.com/watch?v='+id
+ if(player){player.loadVideoById(id);return}
+ player=new YT.Player('player',{
+  videoId:id,width:'100%',height:200,playerVars:{playsinline:1,origin:location.origin},
+  events:{
+   onReady:e=>{if(enabled&&!blocked)e.target.playVideo()},
+   onStateChange:e=>{
+    if(e.data===1){errors=0;if(blocked||!enabled)e.target.pauseVideo()}
+    if(e.data===0&&enabled&&!blocked)nextSong()
+   },
+   onError:()=>{if(enabled&&!blocked&&++errors<songs.length)nextSong();else $('song').textContent='請到 YouTube 收聽'}
+  }
+ })
+}
+window.onYouTubeIframeAPIReady=()=>{if(enabled&&!blocked)nextSong()}
+$('listen').onclick=()=>{
+ enabled=true
+ music()
+ if(window.YT?.Player)nextSong()
+ else if(!$('ytapi')){
+  const api=document.createElement('script')
+  api.id='ytapi';api.src='https://www.youtube.com/iframe_api'
+  $('song').textContent='正在載入 YouTube…'
+  $('watch').href='https://www.youtube.com/watch?v='+songs[0][0]
+  api.onerror=()=>{api.remove();$('song').textContent='請到 YouTube 收聽'}
+  document.head.append(api)
  }
+}
+$('stop').onclick=()=>{
+ enabled=false;resume=false;errors=0
+ player?.destroy();player=null
+ if(!$('player')){const div=document.createElement('div');div.id='player';$('radio').append(div)}
+ music()
 }
 function music(){
- const video=box.open && $('stage').querySelector('video')
- const album=box.open || /^#(camp|videos)/.test(location.hash)
- const track=album?$('moon'):$('trail')
- const next=enabled&&!video&&!document.hidden?track:null
- if(next&&!track.song)choose(track)
- for(const b of buttons){
-  b.hidden=!!video
-  b.setAttribute('aria-pressed',String(enabled))
-  b.textContent=enabled?'Ⅱ '+(track.song||'音樂'):'♫ 開啟音樂'
-  b.setAttribute('aria-label',enabled?'暫停背景音樂':'開啟背景音樂')
+ const video=!!(box.open && $('stage').querySelector('video'))
+ if(video&&!blocked){
+  resume=[1,3].includes(player?.getPlayerState?.())
+  player?.pauseVideo?.()
  }
- if(activeTrack===next)return
- activeTrack?.pause()
- activeTrack=next
- if(next){
-  next.volume=.38
-  next.play().catch(error=>{
-   if(activeTrack===next && error.name!=='AbortError'){enabled=false;music()}
-  })
+ $('listen').hidden=video||enabled
+ $('radio').hidden=video||!enabled
+ if(!video&&blocked&&enabled){
+  if(!player&&window.YT?.Player)nextSong()
+  else if(resume)player?.playVideo?.()
  }
+ blocked=video
+ document.querySelector('header').inert=box.open
+ document.querySelector('main').inert=box.open
 }
-buttons.forEach(b=>b.onclick=()=>{enabled=!enabled;music()})
-document.addEventListener('visibilitychange',music)
-window.addEventListener('pagehide',()=>{activeTrack?.pause();activeTrack=null})
-window.addEventListener('pageshow',music)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.open)box.close()})
 function render(){
  music()
 let hash=location.hash,video=hash=='#videos',trip=trips[hash.match(/^#camp(\d+)$/)?.[1]],all=!trip&&!video
@@ -235,7 +266,7 @@ else scrollTo(0,0)
 $('filters').onclick=e=>{if(e.target.dataset.year!==undefined){year=e.target.dataset.year;render()}}
 function openItem(i){
  idx=i
- box.showModal()
+ box.show()
  sync()
  show(0)
 }
