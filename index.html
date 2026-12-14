@@ -51,10 +51,13 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 }
 #listen[hidden]{display:none}
 .modes button:disabled{opacity:.45;cursor:default}
+.msg{position:absolute;top:12%;left:50%;transform:translateX(-50%);font-size:14px;background:#0a1624ed;color:white;z-index:5;border-radius:12px;text-align:center;padding:10px 16px;width:max-content;max-width:90%;pointer-events:auto}
+.msg button,.msg a{display:inline-block;width:auto;height:auto;padding:7px 10px;font-size:14px;border:0;color:var(--gold)}
+.frame:has(video) .filmIcon{display:none}
 </style>
 <header>
 <canvas id="sky" aria-hidden="true"></canvas>
-<nav><a href="#" class="brand"><svg viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="36" cy="9" r="5" fill="currentColor"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>露營~乾燥撤收</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
+<nav><a href="#" class="brand"><svg viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="36" cy="9" r="5" fill="currentColor"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>露營~乾燥撤收</a><a href="#trips">露營相簿</a><a href="#videos">完整影片</a></nav>
 <div class="modes"><button id="photos">照片</button><button id="films">影片</button></div>
 <div id="hall" aria-label="立體影廳，左右滑動選片"></div>
 <div class="info"><div id="stamp"></div><h1><a id="pin"></a></h1>
@@ -66,7 +69,7 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 <button id="listen" class="music" type="button" aria-label="開啟音樂" aria-pressed="false">♫</button>
 <audio hidden id="bgm" preload="none"></audio>
 <dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
-<script src="data.js"></script><script>
+<script src="data.js?v=full1"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let list=[],idx=0,year='',items=[],pos=0,drag=null,paused=false,film=false,activeTrip=null,inline=null,fromHall=false
 const hall=$('hall'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -118,7 +121,7 @@ function setHall(v,t=null){
  $('photos').disabled=!!t&&!t.p.length
  $('films').disabled=!!t&&!t.v.length
  $('photos').setAttribute('aria-pressed',!v);$('films').setAttribute('aria-pressed',v)
- $('hint').textContent='左右滑動選片　·　'+(v?'點銀幕播放':'點銀幕放大')
+ $('hint').textContent='左右滑動選片　·　'+(v?'點銀幕播放完整版':'點銀幕放大')
  hall.replaceChildren()
  for(let i=-2;i<=2;i++){
   const el=document.createElement('div');el.className='screen'
@@ -160,9 +163,97 @@ function sync(){
 }
 new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible)inline?.pause();sync()}).observe(hall)
 document.addEventListener('visibilitychange',sync)
+
+function release(v){
+ if(!v)return
+ v.cancel?.abort()
+ v.onloadeddata=v.onended=v.onpause=v.onplay=v.onerror=v.onplaying=null
+ v.parentNode?.querySelector('.msg')?.remove()
+ v.pause();v.removeAttribute('src');v.load()
+}
+let onlineList,onlineAt=0
+async function compatible(id,digest){
+ if(!onlineList||Date.now()-onlineAt>90000){
+  onlineAt=Date.now()
+  onlineList=fetch('https://api.pcloud.com/showpublink?code='+encodeURIComponent(shareCode),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(5000)})
+   .then(r=>r.json()).then(r=>r.metadata.contents.find(d=>d.name==='網頁影片')?.contents||[]).catch(()=>[])
+ }
+ return (await onlineList).find(f=>f.name==='full-'+id+'-'+digest+'.mp4')?.fileid
+}
+async function playFull(v,key,seek=0){
+ const controller=new AbortController()
+ v.cancel=controller
+ const notice=document.createElement('div')
+ notice.className='msg'
+ notice.setAttribute('role','status')
+ v.parentNode.append(notice)
+ function status(text){
+  notice.hidden=!text;notice.textContent=text
+ }
+ function action(label,fn){
+  const b=document.createElement('button');b.textContent=label
+  b.onclick=e=>{e.stopPropagation();fn()};notice.append(b)
+ }
+ status('正在載入完整版…')
+ v.poster=key+'.jpg'
+ v.onplaying=()=>status('')
+ v.onloadeddata=()=>{if(!v.videoWidth&&v.duration>0){v.pause();failed()}}
+ let sources=[],direct=''
+ function failed(){
+  if(controller.signal.aborted)return
+  if(sources.length)return start()
+  status(direct?'此瀏覽器無法播放原片，請換用支援原始格式的裝置。':'暫時無法連上原片。')
+  notice.append(document.createElement('br'))
+  action('重試',()=>{release(v);playFull(v,key,seek)})
+  if(direct){
+   const a=document.createElement('a');a.href=direct;a.target='_blank';a.rel='noopener';a.textContent='開啟完整版';notice.append(a)
+  }
+  action('只看短片',()=>{v.onerror=()=>status('短片載入失敗');v.src=key+'.mp4';status('');v.play().catch(()=>{})})
+ }
+ function start(){
+  if(controller.signal.aborted)return
+  v.onerror=failed
+  v.src=sources.shift()
+  if(seek>0)v.currentTime=seek
+  v.play().catch(err=>{if(err.name==='NotAllowedError')status('請按影片播放鍵')})
+ }
+ const [original,copy,digest]=originals[key]
+ async function request(method,id=original){
+  const url=new URL('https://api.pcloud.com/'+method)
+  url.search=new URLSearchParams({code:shareCode,fileid:id})
+  const r=await fetch(url,{signal:controller.signal,cache:'no-store',referrerPolicy:'no-referrer'})
+  const data=await r.json()
+  if(data.result!==0)throw Error('unavailable')
+  return data
+ }
+ try{
+  let variants
+  const ready=copy||await compatible(original,digest).catch(()=>null)
+  if(ready){
+   try{
+    const a=await request('getpublinkdownload',ready)
+    for(const h of a.hosts.slice(0,2))if(/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(h))sources.push('https://'+h+a.path)
+   }catch{}
+  }
+  if(sources.length){direct=sources[0];start();return}
+  try{variants=(await request('getpubvideolinks')).variants}catch{}
+  if(!variants?.length)variants=[{...await request('getpublinkdownload'),isoriginal:true}]
+  const sorted=variants.filter(a=>a.isoriginal||a.videocodec==='h264').sort((a,b)=>Number(!!a.isoriginal)-Number(!!b.isoriginal)||Math.abs(a.height-720)-Math.abs(b.height-720))
+  for(const item of sorted){
+   for(const host of item.hosts.slice(0,2)){
+    if(!/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(host)||!item.path.startsWith('/'))continue
+    const url='https://'+host+item.path
+    if(item.isoriginal&&!direct)direct=url
+    sources.push(url)
+   }
+  }
+  if(!sources.length)throw Error('no source')
+  start()
+ }catch{failed()}
+}
 function stopFilm(){
  if(!inline)return
- inline.pause();inline.remove();inline=null;music()
+ release(inline);inline.remove();inline=null;music()
 }
 function move(step){
  if(drag)return
@@ -183,15 +274,15 @@ function focusMedia(){
  if(!film)return expand()
  if(inline){inline.paused?inline.play().catch(()=>{}):inline.pause();return}
  const vid=document.createElement('video')
- inline=vid;vid.controls=true;vid.playsInline=true;vid.src=items[pos].file+'.mp4'
+ inline=vid;vid.controls=true;vid.playsInline=true;vid.preload='metadata'
  hall.children[2].firstElementChild.append(vid)
  vid.onplay=vid.onpause=()=>{sync();music()}
  vid.onended=()=>move(1)
- vid.play().catch(()=>{})
+ playFull(vid,items[pos].file)
 }
 function expand(){
  cancelAnimationFrame(raf);layout(0)
- stopFilm();fromHall=true;openItem(pos)
+ const at=inline?.currentTime||0;stopFilm();fromHall=true;openItem(pos,at)
 }
 $('photos').onclick=()=>setHall(false,activeTrip)
 $('films').onclick=()=>setHall(true,activeTrip)
@@ -201,6 +292,7 @@ $('next').onclick=()=>move(1)
 $('auto').onclick=()=>{if(film)focusMedia();else{paused=!paused;sync()}}
 hall.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
+ if(e.target.closest('.msg'))return
  if(e.target.tagName==='VIDEO'&&e.clientY>e.target.getBoundingClientRect().bottom-62)return
  clearTimeout(timer);cancelAnimationFrame(raf)
  const card=e.target.closest('.screen')
@@ -297,30 +389,33 @@ list.push(file)
 }}
 $('grid').innerHTML=html
 $('sub').textContent=trip?'第 '+pad(trip.num)+' 露　·　'+trip.date:video?'CAMP FILMS  /  '+list.length:'TRIP ARCHIVE  /  '+pad(trips.filter(t=>t.date.startsWith(year)).length)
-$('title').textContent=trip?trip.name:video?'影片精華':'露營相簿'
+$('title').textContent=trip?trip.name:video?'完整影片':'露營相簿'
 $('filters').innerHTML=trip?'<a id="back" href="#trips">← 回到相簿</a>':['',...new Set(trips.map(t=>t.date.slice(0,4)).filter(Boolean).sort().reverse())].map(y=>'<button class="'+(y===year?'on':'')+'" data-year="'+y+'">'+(y||'全部')+'</button>').join('')
 setHall(video||!!(trip&&!trip.p.length),trip||null)
 if(hash==='#trips'||video)document.querySelector('main').scrollIntoView()
 else scrollTo(0,0)
 }
 $('filters').onclick=e=>{if(e.target.dataset.year!==undefined){year=e.target.dataset.year;render()}}
-function openItem(i){
+function openItem(i,at=0){
+ stopFilm()
  idx=i
  box.show()
  sync()
- show(0)
+ show(0,at)
 }
-function show(d){
+function show(d,at=0){
  const files=fromHall?items.map(x=>x.file):list;idx=(idx+d+files.length)%files.length
  const f=files[idx],video=typeof f==='string',stage=$('stage')
 
- stage.querySelector('video')?.pause()
- stage.innerHTML=video?'<video controls playsinline autoplay poster="'+f+'.jpg" src="'+f+'.mp4"></video>':'<img alt="露營照片" src="'+f+'.webp">'
+ release(stage.querySelector('video'))
+ stage.innerHTML=video?'<video controls playsinline preload="metadata"></video>':'<img alt="露營照片" src="'+f+'.webp">'
+ if(video)playFull(stage.querySelector('video'),f,at)
  music()
  $('count').textContent=(idx+1)+' / '+files.length
 }
 box.onclose=()=>{
  if(fromHall){fromHall=false;pos=loop(idx);refresh()}
+ release($('stage').querySelector('video'))
  $('stage').replaceChildren()
  music()
  sync()

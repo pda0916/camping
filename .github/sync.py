@@ -49,7 +49,8 @@ def convert(f,n,video):
 
 def sync(root):
     if root['folderid']!=26050701603:raise ValueError('Wrong source')
-    trips=[]; items={}; old=state['items']; counts=state['next'][:]
+    online={f['name']:str(f['fileid']) for folder in root['contents'] if folder['name']=='網頁影片' and folder['isfolder'] for f in folder['contents'] if not f['isfolder']}
+    movies={}; trips=[]; items={}; old=state['items']; counts=state['next'][:]
     failures=[]
     for d in root['contents']:
         if not d['isfolder']:continue
@@ -75,6 +76,7 @@ def sync(root):
                     n=previous[1];digest=previous[0]
                 else:counts[v]+=1
             else:n=previous[1]
+            if v:movies['v'+str(n)]=[key,online.get('full-'+key+'-'+digest+'.mp4'),digest]
             items[key]=[digest,n]
             t['v' if v else 'p'].append(n)
         if not t['p'] and t['v']:
@@ -93,7 +95,7 @@ def sync(root):
     if not all(Path(f).is_file() for f in used):raise RuntimeError('Missing media')
     for f in Path('.').iterdir():
         if re.fullmatch(r'(?:(?:poster)?\d+\.webp|v\d+\.(?:jpg|mp4))',f.name) and f.name not in used:f.unlink()
-    data=dict(trips=trips,covers=covers,slides=slides,snapshots=snapshots)
+    data=dict(trips=trips,covers=covers,slides=slides,snapshots=snapshots,originals=movies,shareCode=code)
     Path('data.js').write_text('const '+','.join(k+'='+json.dumps(v) for k,v in data.items())+';\n',encoding='utf8')
     manifest.write_text(json.dumps(dict(url=state['url'],items=items,next=counts),indent=1,sort_keys=True)+'\n')
     print(len(trips),'trips',sum(len(t['p']) for t in trips),'photos',sum(len(t['v']) for t in trips),'clips')
