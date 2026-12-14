@@ -76,11 +76,7 @@ footer summary{cursor:pointer}footer details a{text-decoration:underline}
 <header><div id="deck"><img id="bg" class="print" fetchpriority="high" alt=""><img id="snap" class="print snap" alt=""><i class="tape"></i></div><nav><a href="#"><svg width="44" height="38" viewBox="0 0 48 40" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"><circle cx="36" cy="9" r="5" fill="#f1ad62" stroke="none"/><path d="M2 34h44M5 34 24 4M16 4l19 30M13 34l7-12 7 12M21 12h7l15 22"/></svg>山野日記</a><a href="#trips">露營相簿</a><a href="#videos">影片精華</a></nav>
 <div class="caption"><small>WEEKEND MEMORIES</small><h1>我們的露營日</h1><a class="cta" href="#trips">探索旅程　↓</a></div>
 <div class="ctrl"><a id="pin"></a><span id="counter"></span><button aria-label="上一張封面" onclick="hero(-1)">←</button><button id="auto" aria-label="暫停輪播封面"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" pathLength="100"/></svg><span></span></button><button aria-label="下一張封面" onclick="hero(1)">→</button></div></header>
-<main><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a><details id="personal"><summary>我的音樂 · 本機播放</summary>
-<p>選取 MP3 資料夾後，本頁會隨機播放裡面的歌曲。網站不會上傳檔案，重新整理後恢復網站歌單。</p>
-<button id="pick" class="cta">選取 MP3 資料夾</button>　<button id="resetMusic">恢復網站歌單</button>
-<input hidden id="folder" type="file" webkitdirectory multiple accept="audio/mpeg,.mp3">
-<p id="library" role="status">目前使用網站歌單</p></details><details><summary>網站音樂與授權</summary>詞曲及錄音來源 <a href="https://freemusicarchive.org/music/adeline-yeo-hp/">Adeline Yeo (HP) · Free Music Archive</a><br><a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/meng-zhong-de-ni/" target="_blank" rel="noopener">夢中的你</a> · <a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/nishiwodexingchen/" target="_blank" rel="noopener">你是我的星辰</a> · <a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/xintiaodeshengyin/" target="_blank" rel="noopener">心跳的聲音</a> · <a href="https://freemusicarchive.org/music/adeline-yeo-hp/single/fengzhongdenenan/" target="_blank" rel="noopener">風中的呢喃</a><br><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · 音訊未修改</details></footer></main>
+<main><div class="head"><div><small id="sub"></small><h2 id="title"></h2></div><div class="filters" id="filters"></div></div><div id="grid"></div><footer style="text-align:center;margin-top:48px"><a id="home" class="cta" href="#">↑　回首頁</a></footer></main>
 <button id="listen" class="music" type="button" aria-label="開啟音樂" aria-pressed="false">♫</button>
 <audio hidden id="bgm" preload="none"></audio>
 <dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
@@ -171,9 +167,9 @@ function safeName(value){
 }
 
 
-const publicSongs=[["music/meng-zhong-de-ni.mp3", "夢中的你"], ["music/nishiwodexingchen.mp3", "你是我的星辰"], ["music/xintiaodeshengyin.mp3", "心跳的聲音"], ["music/fengzhongdenenan.mp3", "風中的呢喃"]]
+const songs=[["trail.mp3", "林間散步"], ["creek.mp3", "溪邊跳跳"], ["picnic.mp3", "野餐日"], ["sun.mp3", "晴天出發"], ["berry.mp3", "草莓汽水"], ["honey.mp3", "蜂蜜鬆餅"], ["peach.mp3", "蜜桃微風"], ["candy.mp3", "棉花糖"]]
 const bgm=$('bgm'),listen=$('listen')
-let songs=publicSongs,queue=[],lastSong=null,enabled=true,version=0,waiting=false,localURL=null,failed=0
+let queue=[],lastSong=null,enabled=true,version=0,waiting=false,failed=0
 bgm.volume=.35
 function chooseSong(){
  if(!queue.length){
@@ -185,9 +181,7 @@ function chooseSong(){
   if(queue.length>1&&queue[0][0]===lastSong?.[0])[queue[0],queue[1]]=[queue[1],queue[0]]
  }
  lastSong=queue.shift()
- if(localURL)URL.revokeObjectURL(localURL)
- localURL=typeof lastSong[0]==='string'?null:URL.createObjectURL(lastSong[0])
- bgm.src=localURL||lastSong[0]
+ bgm.src=lastSong[0]
 }
 function music(){
  const video=!!(box.open && $('stage').querySelector('video'))
@@ -214,27 +208,12 @@ function music(){
 bgm.onplaying=()=>{failed=0}
 listen.onclick=()=>{enabled=waiting||!enabled;waiting=false;failed=0;music()}
 function unlock(e){
- if(!waiting||!enabled||listen.contains(e.target)||$('personal').contains(e.target))return
+ if(!waiting||!enabled||listen.contains(e.target))return
  waiting=false
  music()
 }
 document.addEventListener('click',unlock,true)
 document.addEventListener('keydown',unlock,true)
-function changeList(list){
- version++;bgm.pause()
- songs=list;queue=[];enabled=true;waiting=false;failed=0
- chooseSong()
- $('library').textContent=list===publicSongs?'目前使用網站歌單':'本機歌單 · '+list.length+' 首 MP3，僅在此頁播放'
- music()
-}
-$('pick').onclick=()=>$('folder').click()
-$('folder').onchange=e=>{
- const list=Array.from(e.target.files).filter(f=>/\.mp3$/i.test(f.name)&&f.size>0).map(f=>[f,f.name.slice(0,-4)])
- e.target.value=''
- if(list.length)changeList(list)
- else $('library').textContent='找不到 MP3，已保留原歌單'
-}
-$('resetMusic').onclick=()=>changeList(publicSongs)
 bgm.onended=()=>{chooseSong();music()}
 document.addEventListener('visibilitychange',music)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.open)box.close()})
