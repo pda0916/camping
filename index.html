@@ -54,7 +54,16 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 .msg{position:absolute;top:12%;left:50%;transform:translateX(-50%);font-size:14px;background:#0a1624ed;color:white;z-index:5;border-radius:12px;text-align:center;padding:10px 16px;width:max-content;max-width:90%;pointer-events:auto}
 .msg button,.msg a{display:inline-block;width:auto;height:auto;padding:7px 10px;font-size:14px;border:0;color:var(--gold)}
 .frame:has(video) .filmIcon{display:none}
-.quality{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#03111ccd;color:#ffdcaa;border:1px solid #ffffff45;border-radius:18px;padding:6px 12px;font-size:12px;width:auto;height:auto;z-index:6;pointer-events:auto;white-space:nowrap}
+ .quality{position:absolute;top:10px;left:0;width:100%;display:flex;justify-content:center;gap:6px;pointer-events:none;z-index:6}
+.quality[hidden]{display:none}
+.quality button,#expand{display:grid;place-items:center;pointer-events:auto;background:#071521ed;border:1px solid #ffffff70;color:white;width:auto;height:42px;padding:0 13px;font-size:14px;border-radius:24px;white-space:nowrap}
+.quality button[aria-pressed=true]{background:#ffda9e;color:#11202d;font-weight:700;border-color:#ffedcc}
+.quality button:disabled{opacity:.55;cursor:default}
+.quality .enlarge,#expand{width:50px;height:50px;padding:0;font-size:30px;border-radius:50%;color:#ffda9e}
+.quality .enlarge{position:absolute;left:8px;top:-3px}
+.frame .quality{padding-left:36px;box-sizing:border-box}
+.frame .msg{top:62px}#stage .msg{top:max(62px,12%)}
+@media(max-width:420px){.quality button{padding:0 9px;font-size:13px}}
 #photoState{position:absolute;top:23px;left:50%;transform:translateX(-50%);color:#ffda9e;font-size:13px;white-space:nowrap}
 #stage img{max-width:100vw;object-fit:contain}
 </style>
@@ -179,7 +188,7 @@ async function playFull(v,key,seek=0,preferCopy=true){
  const [original,copy,digest]=originals[key]
  const ctrl=new AbortController()
  v.cancel=ctrl
- const notice=document.createElement('div'),badge=document.createElement('button')
+ const notice=document.createElement('div'),badge=document.createElement('div')
  notice.className='msg';badge.className='quality';badge.hidden=true
  notice.setAttribute('role','status')
  v.parentNode.append(notice,badge)
@@ -226,6 +235,7 @@ async function playFull(v,key,seek=0,preferCopy=true){
  async function start(){
   const ticket=++serial
   usingCopy=attempts.shift()
+  v.preferCopy=usingCopy
   badge.hidden=true
   status(usingCopy?'正在載入流暢版…':'正在載入原畫質…')
   const timeout=setTimeout(()=>{if(ticket===serial)failed(true)},10000)
@@ -237,10 +247,26 @@ async function playFull(v,key,seek=0,preferCopy=true){
    if(ticket!==serial)return
    const host=a.hosts?.find(h=>/^[a-z0-9.-]+\.pcloud\.(com|net)$/i.test(h))
    if(!host||!a.path.startsWith('/'))throw Error()
-   badge.textContent=usingCopy?'流暢版 ⇄':copy?'原畫質 ⇄':'原畫質'
-   badge.disabled=!copy;badge.hidden=false
-   badge.title=usingCopy?'切回原始影片':'改用完整流暢版'
-   badge.onclick=()=>retry(!usingCopy)
+   badge.replaceChildren()
+   badge.setAttribute('role','group')
+   badge.setAttribute('aria-label','影片畫質')
+   for(const smooth of [true,false]){
+    const btn=document.createElement('button')
+    btn.textContent=smooth?'流暢版':'原畫質'
+    btn.disabled=smooth&&!copy
+    if(btn.disabled)btn.title='此影片僅提供原畫質'
+    btn.setAttribute('aria-pressed',String(smooth===usingCopy))
+    btn.onclick=e=>{e.stopPropagation();if(smooth!==usingCopy)retry(smooth)}
+    badge.append(btn)
+   }
+   if(v===inline){
+    const big=document.createElement('button')
+    big.className='enlarge';big.textContent='⛶'
+    big.setAttribute('aria-label','放大影片')
+    big.onclick=e=>{e.stopPropagation();expand()}
+    badge.append(big)
+   }
+   badge.hidden=false
    v.onerror=()=>failed()
    v.onloadedmetadata=()=>{if(lastTime>0&&lastTime<v.duration)v.currentTime=lastTime}
    v.onloadeddata=()=>{if(!v.videoWidth&&v.duration>0)failed()}
@@ -290,7 +316,7 @@ function focusMedia(){
 }
 function expand(){
  cancelAnimationFrame(raf);layout(0)
- const at=inline?.currentTime||0;stopFilm();fromHall=true;openItem(pos,at)
+ const at=inline?.currentTime||0,preferCopy=inline?.preferCopy;stopFilm();fromHall=true;openItem(pos,at,preferCopy)
 }
 $('photos').onclick=()=>setHall(false,activeTrip)
 $('films').onclick=()=>setHall(true,activeTrip)
@@ -404,12 +430,12 @@ if(hash==='#trips'||video)document.querySelector('main').scrollIntoView()
 else scrollTo(0,0)
 }
 $('filters').onclick=e=>{if(e.target.dataset.year!==undefined){year=e.target.dataset.year;render()}}
-function openItem(i,at=0){
+function openItem(i,at=0,preferCopy=true){
  stopFilm()
  idx=i
  box.show()
  sync()
- show(0,at)
+ show(0,at,preferCopy)
 }
 
 let pendingPhoto
@@ -449,14 +475,14 @@ async function originalPhoto(preview,id){
   if(!signal.aborted)label.textContent='原圖未載入 · 顯示預覽'
  }finally{clearTimeout(slow)}
 }
-function show(d,at=0){
+function show(d,at=0,preferCopy=true){
  clearPhoto()
  const files=fromHall?items.map(x=>x.file):list;idx=(idx+d+files.length)%files.length
  const f=files[idx],video=typeof f==='string',stage=$('stage')
 
  release(stage.querySelector('video'))
  stage.innerHTML=video?'<video controls playsinline preload="metadata"></video>':'<img alt="露營照片" src="'+f+'.webp">'
- if(video)playFull(stage.querySelector('video'),f,at)
+ if(video)playFull(stage.querySelector('video'),f,at,preferCopy)
  else originalPhoto(stage.querySelector('img'),f)
  music()
  $('count').textContent=(idx+1)+' / '+files.length
