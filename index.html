@@ -72,7 +72,7 @@ body:has(#box[open]){overflow:hidden}#stage{display:grid;place-items:center;heig
 <button id="listen" class="music" type="button" aria-label="開啟音樂" aria-pressed="false">♫</button>
 <audio hidden id="bgm" preload="none"></audio>
 <dialog id="box"><button id="close" aria-label="關閉" onclick="box.close()">×</button><span id="photoState" role="status"></span><div id="stage"></div><aside><button onclick="show(-1)" aria-label="上一張">←</button><span id="count"></span><button onclick="show(1)" aria-label="下一張">→</button></aside></dialog>
-<script src="data.js?v=photo1"></script><script>
+<script src="data.js?v=photo2"></script><script>
 const $=id=>document.getElementById(id),box=$('box'),pad=n=>String(n).padStart(2,'0')
 let list=[],idx=0,year='',items=[],pos=0,drag=null,paused=false,film=false,activeTrip=null,inline=null,fromHall=false
 const hall=$('hall'),motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -160,11 +160,11 @@ function layout(delta){
 function sync(){
  clearTimeout(timer)
  const run=!paused
- $('auto').textContent=film?(inline&&!inline.paused?'Ⅱ':'▶'):(run?'Ⅱ':'▶')
+ $('auto').textContent=film?(inline&&(!inline.paused||inline.buffering)?'Ⅱ':'▶'):(run?'Ⅱ':'▶')
  $('auto').setAttribute('aria-label',film?'播放或暫停影片':run?'暫停輪播':'開始輪播')
  if(run&&!film&&visible&&!box.open&&!document.hidden&&!drag&&items.length>1)timer=setTimeout(()=>move(1),motion.matches?3000:2515)
 }
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible)inline?.pause();sync()}).observe(hall)
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(!visible&&inline){inline.cancelBuffer?.();inline.pause()};sync()}).observe(hall)
 document.addEventListener('visibilitychange',sync)
 
 function release(v){
@@ -204,10 +204,51 @@ async function playFull(v,key,seek=0,preferCopy=false){
  status('正在載入 pCloud 原畫質…')
  v.poster=key+'.jpg'
  let direct='',usingCopy=false
- v.onplaying=()=>status('')
+ let poll=0
+ function cancelBuffer(){
+  clearInterval(poll);poll=0;v.buffering=false
+ }
+ function buffer(target){
+  if(controller.signal.aborted||poll||v.ended)return
+  const started=performance.now()
+  v.buffering=true
+  if(!v.paused)v.pause()
+  music()
+  function check(){
+   if(controller.signal.aborted||v.error)return cancelBuffer()
+   const at=v.currentTime
+   let ahead=0
+   for(let i=0;i<v.buffered.length;i++){
+    if(v.buffered.start(i)<=at+.15&&v.buffered.end(i)>at){
+     ahead=v.buffered.end(i)-at;break
+    }
+   }
+   const goal=Number.isFinite(v.duration)?Math.min(target,Math.max(.1,v.duration-at)):target
+   const elapsed=performance.now()-started
+   if((ahead>=goal-.08&&v.readyState>=2)||elapsed>=12000){
+    cancelBuffer()
+    status('正在播放…')
+    v.play().catch(err=>{
+     if(err.name==='NotAllowedError'&&!controller.signal.aborted){status('請按影片播放鍵');music()}
+    })
+    return
+   }
+   status('緩衝中 · '+Math.min(99,Math.floor(ahead/goal*100))+'%')
+  }
+  poll=setInterval(check,220)
+  check()
+ }
+ v.cancelBuffer=()=>{if(poll){cancelBuffer();status('');music()}}
+ controller.signal.addEventListener('abort',()=>{cancelBuffer();v.onwaiting=null;v.cancelBuffer=null})
+ v.onplaying=()=>{cancelBuffer();status('');music()}
+ v.onwaiting=()=>{
+  if(!v.paused&&!v.seeking&&!v.ended&&v.currentTime>0.3&&!v.error)buffer(8)
+ }
+ v.preload='auto'
  v.onloadeddata=()=>{if(!v.videoWidth&&v.duration>0){v.pause();failed()}}
  const attempts=preferCopy?[true,false]:[false,true]
  async function failed(){
+  cancelBuffer()
   if(controller.signal.aborted)return
   if(attempts.length)return start()
   badge.hidden=true
@@ -244,7 +285,7 @@ async function playFull(v,key,seek=0,preferCopy=false){
     release(v);playFull(v,key,at,!usingCopy)
    }
    if(seek>0)v.currentTime=seek
-   v.play().catch(err=>{if(err.name==='NotAllowedError')status('請按影片播放鍵')})
+   buffer(5)
   }catch{failed()}
  }
  const [original,copy,digest]=originals[key]
@@ -279,7 +320,7 @@ function move(step){
 }
 function focusMedia(){
  if(!film)return expand()
- if(inline){inline.paused?inline.play().catch(()=>{}):inline.pause();return}
+ if(inline){if(inline.buffering){inline.cancelBuffer();sync();return}inline.paused?inline.play().catch(()=>{}):inline.pause();return}
  const vid=document.createElement('video')
  inline=vid;vid.controls=true;vid.playsInline=true;vid.preload='metadata'
  hall.children[2].firstElementChild.append(vid)
@@ -347,7 +388,7 @@ function chooseSong(){
  bgm.src=lastSong[0]
 }
 function music(){
- const video=!!(inline&&!inline.paused)||!!(box.open && $('stage').querySelector('video'))
+ const video=!!(inline&&(!inline.paused||inline.buffering))||!!(box.open && $('stage').querySelector('video'))
  const play=enabled&&!waiting&&!video&&!document.hidden
  listen.hidden=video
  if(play&&!lastSong)chooseSong()
